@@ -1,4 +1,4 @@
-package edu.martinez1Adrian.appdummy
+package edu.martinez1Adrian.appdummy.screens.listado
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -42,12 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaListado(
-    librosIniciales: List<LibroUI> = librosDeEjemplo,
+    librosIniciales: List<Libro>,
     modifier: Modifier = Modifier
 ) {
     var libros by remember { mutableStateOf(librosIniciales) }
@@ -191,6 +193,6 @@ fun PantallaListado(
 @Composable
 fun PantallaListadoPreview() {
     AppDummyv1Theme {
-        PantallaListado()
+        PantallaListado(librosIniciales = librosEstaticos)
     }
 }

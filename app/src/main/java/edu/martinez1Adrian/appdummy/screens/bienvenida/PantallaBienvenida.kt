@@ -1,4 +1,4 @@
-package edu.martinez1Adrian.appdummy
+package edu.martinez1Adrian.appdummy.screens.bienvenida
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

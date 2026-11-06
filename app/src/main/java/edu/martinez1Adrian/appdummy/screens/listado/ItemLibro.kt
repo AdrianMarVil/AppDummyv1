@@ -1,4 +1,4 @@
-package edu.martinez1Adrian.appdummy
+package edu.martinez1Adrian.appdummy.screens.listado
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +30,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
 fun ItemLibro(
-    libro: LibroUI,
+    libro: Libro,
     onToggleFavorito: () -> Unit,
     onToggleLeido: () -> Unit,
     modifier: Modifier = Modifier
@@ -126,7 +128,7 @@ fun ItemLibro(
 fun ItemLibroPreview() {
     AppDummyv1Theme {
         ItemLibro(
-            libro = librosDeEjemplo.first(),
+            libro = librosEstaticos.first(),
             onToggleFavorito = {},
             onToggleLeido = {}
         )

@@ -1,19 +1,17 @@
-package edu.martinez1Adrian.appdummy
+package edu.martinez1Adrian.appdummy.data.repository
 
-data class LibroUI(
-    val id: String,
-    val titulo: String,
-    val autor: String,
-    val year: Int,
-    val isbn: String,
-    val cover: String,
-    val esFavorito: Boolean = false,
-    val leido: Boolean = false
-)
+import edu.martinez1Adrian.appdummy.data.model.Libro
 
-val librosDeEjemplo = listOf(
-    LibroUI(
-        id = "1",
+class LibrosRepository {
+
+    fun obtenerLibros(): List<Libro> = librosEstaticos
+
+    fun obtenerLibroPorId(id: Int): Libro? = librosEstaticos.find { it.id == id }
+}
+
+internal val librosEstaticos = listOf(
+    Libro(
+        id = 1,
         titulo = "Cien años de soledad",
         autor = "Gabriel García Márquez",
         year = 1967,
@@ -22,8 +20,8 @@ val librosDeEjemplo = listOf(
         esFavorito = true,
         leido = true
     ),
-    LibroUI(
-        id = "2",
+    Libro(
+        id = 2,
         titulo = "1984",
         autor = "George Orwell",
         year = 1949,
@@ -32,8 +30,8 @@ val librosDeEjemplo = listOf(
         esFavorito = false,
         leido = true
     ),
-    LibroUI(
-        id = "3",
+    Libro(
+        id = 3,
         titulo = "El señor de los anillos",
         autor = "J.R.R. Tolkien",
         year = 1954,
@@ -42,8 +40,8 @@ val librosDeEjemplo = listOf(
         esFavorito = true,
         leido = false
     ),
-    LibroUI(
-        id = "4",
+    Libro(
+        id = 4,
         titulo = "Fahrenheit 451",
         autor = "Ray Bradbury",
         year = 1953,
@@ -52,8 +50,8 @@ val librosDeEjemplo = listOf(
         esFavorito = false,
         leido = false
     ),
-    LibroUI(
-        id = "5",
+    Libro(
+        id = 5,
         titulo = "Crónica de una muerte anunciada",
         autor = "Gabriel García Márquez",
         year = 1981,

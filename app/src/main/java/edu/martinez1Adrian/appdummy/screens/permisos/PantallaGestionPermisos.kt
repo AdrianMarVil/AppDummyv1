@@ -1,4 +1,4 @@
-package edu.martinez1Adrian.appdummy
+package edu.martinez1Adrian.appdummy.screens.permisos
 
 import android.Manifest
 import android.content.Context
