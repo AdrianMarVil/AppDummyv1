@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import edu.martinez1Adrian.appdummy.screens.bienvenida.PantallaBienvenida
 import edu.martinez1Adrian.appdummy.screens.listado.PantallaListado
 import edu.martinez1Adrian.appdummy.screens.permisos.PantallaGestionPermisos
@@ -32,7 +31,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppDummyv1Theme {
                 var pantallaActual by remember { mutableStateOf("bienvenida") }
-                val librosRepository = remember { LibrosRepository() }
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (pantallaActual) {
@@ -44,7 +42,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         "listado" -> {
-                            PantallaListado(librosIniciales = librosRepository.obtenerLibros())
+                            PantallaListado()
 
                             FloatingActionButton(
                                 onClick = { pantallaActual = "permisos" },
