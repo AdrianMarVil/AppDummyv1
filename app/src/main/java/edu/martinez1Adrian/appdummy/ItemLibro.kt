@@ -51,7 +51,6 @@ fun ItemLibro(
         Column(
             modifier = Modifier.padding(8.dp)
         ) {
-            // Portada con Coil
             AsyncImage(
                 model = libro.cover,
                 contentDescription = "Portada de ${libro.titulo}",
@@ -63,7 +62,6 @@ fun ItemLibro(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Título
             Text(
                 text = libro.titulo,
                 style = MaterialTheme.typography.titleMedium,
@@ -72,7 +70,6 @@ fun ItemLibro(
                 overflow = TextOverflow.Ellipsis
             )
 
-            // Autor y año
             Text(
                 text = "${libro.autor} (${libro.year})",
                 style = MaterialTheme.typography.bodySmall,
@@ -83,7 +80,6 @@ fun ItemLibro(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Botones de acción: Favorito, Leído y Compartir
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

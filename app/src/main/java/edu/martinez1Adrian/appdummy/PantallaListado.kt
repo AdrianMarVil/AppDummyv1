@@ -58,7 +58,6 @@ fun PantallaListado(
         librosIniciales.map { it.autor }.distinct()
     }
 
-    // Filtrado reactivo combinado: por texto de búsqueda y por autor
     val librosFiltrados = libros.filter { libro ->
         val coincideTexto = libro.titulo.contains(textoBusqueda.trim(), ignoreCase = true)
         val coincideAutor = autorSeleccionado == null || libro.autor == autorSeleccionado
@@ -83,7 +82,6 @@ fun PantallaListado(
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
-            // Buscador con botón de borrado animado
             OutlinedTextField(
                 value = textoBusqueda,
                 onValueChange = { textoBusqueda = it },
@@ -114,7 +112,6 @@ fun PantallaListado(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Filtros por autor mediante FilterChip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -139,7 +136,6 @@ fun PantallaListado(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Rejilla o Estado Vacío
             if (librosFiltrados.isEmpty()) {
                 Box(
                     modifier = Modifier
