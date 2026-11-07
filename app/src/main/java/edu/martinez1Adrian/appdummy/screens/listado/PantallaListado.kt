@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Search
@@ -56,6 +57,7 @@ import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
 fun PantallaListado(
+    onAbrirPermisos: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibrosViewModel = viewModel(factory = LibrosViewModel.Factory)
 ) {
@@ -86,6 +88,7 @@ fun PantallaListado(
         onToggleFavorito = viewModel::onToggleFavorito,
         onToggleLeido = viewModel::onToggleLeido,
         onReintentar = viewModel::cargarLibros,
+        onAbrirPermisos = onAbrirPermisos,
         modifier = modifier
     )
 }
@@ -99,6 +102,7 @@ fun ContenidoListado(
     onToggleFavorito: (Int) -> Unit,
     onToggleLeido: (Int) -> Unit,
     onReintentar: () -> Unit,
+    onAbrirPermisos: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -108,6 +112,14 @@ fun ContenidoListado(
         topBar = {
             TopAppBar(
                 title = { Text(text = "Catálogo de Libros") },
+                actions = {
+                    IconButton(onClick = onAbrirPermisos) {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = "Permiso de cámara"
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -288,7 +300,8 @@ fun PantallaListadoPreview() {
             onAutorSeleccionado = {},
             onToggleFavorito = {},
             onToggleLeido = {},
-            onReintentar = {}
+            onReintentar = {},
+            onAbrirPermisos = {}
         )
     }
 }

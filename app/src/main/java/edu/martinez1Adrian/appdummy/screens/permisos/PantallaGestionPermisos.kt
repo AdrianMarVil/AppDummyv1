@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -56,7 +58,8 @@ sealed class EstadoPermiso {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaGestionPermisos(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onVolver: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var estadoPermiso by remember { mutableStateOf<EstadoPermiso>(EstadoPermiso.Pendiente) }
@@ -94,6 +97,14 @@ fun PantallaGestionPermisos(
         topBar = {
             TopAppBar(
                 title = { Text("Permiso de Cámara") },
+                navigationIcon = {
+                    IconButton(onClick = onVolver) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver"
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
