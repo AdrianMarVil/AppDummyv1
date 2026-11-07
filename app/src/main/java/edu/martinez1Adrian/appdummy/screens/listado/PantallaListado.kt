@@ -33,16 +33,23 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
@@ -53,9 +60,27 @@ fun PantallaListado(
     viewModel: LibrosViewModel = viewModel(factory = LibrosViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Escucha los eventos sólo mientras la pantalla está visible
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.eventos.collect { evento ->
+                when (evento) {
+                    is LibrosEvento.MostrarMensaje -> {
+                        // Si ya hay uno en pantalla, se sustituye en vez de hacer cola
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(evento.mensaje)
+                    }
+                }
+            }
+        }
+    }
 
     ContenidoListado(
         uiState = uiState,
+        snackbarHostState = snackbarHostState,
         onBusquedaCambiada = viewModel::onBusquedaCambiada,
         onAutorSeleccionado = viewModel::onAutorSeleccionado,
         onToggleFavorito = viewModel::onToggleFavorito,
@@ -74,10 +99,12 @@ fun ContenidoListado(
     onToggleFavorito: (Int) -> Unit,
     onToggleLeido: (Int) -> Unit,
     onReintentar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(text = "Catálogo de Libros") },

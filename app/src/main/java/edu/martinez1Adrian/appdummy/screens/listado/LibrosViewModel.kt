@@ -11,8 +11,11 @@ import edu.martinez1Adrian.appdummy.data.model.Libro
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -23,6 +26,10 @@ class LibrosViewModel(
     // Backing property: sólo el ViewModel puede modificar el estado
     private val _uiState = MutableStateFlow<LibrosUiState>(LibrosUiState.Cargando)
     val uiState: StateFlow<LibrosUiState> = _uiState.asStateFlow()
+
+    // Sin replay: un evento emitido no se vuelve a entregar al rotar
+    private val _eventos = MutableSharedFlow<LibrosEvento>()
+    val eventos: SharedFlow<LibrosEvento> = _eventos.asSharedFlow()
 
     private var todosLosLibros: List<Libro> = emptyList()
     private var textoBusqueda = ""
@@ -64,7 +71,17 @@ class LibrosViewModel(
     }
 
     fun onToggleFavorito(id: Int) {
+        val libro = todosLosLibros.find { it.id == id } ?: return
         repository.alternarFavorito(id)
+
+        val mensaje = if (libro.esFavorito) {
+            "«${libro.titulo}» quitado de favoritos"
+        } else {
+            "«${libro.titulo}» añadido a favoritos"
+        }
+        viewModelScope.launch {
+            _eventos.emit(LibrosEvento.MostrarMensaje(mensaje))
+        }
     }
 
     fun onToggleLeido(id: Int) {
