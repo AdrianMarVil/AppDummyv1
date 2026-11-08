@@ -84,7 +84,9 @@ fun AppNavigation(
             }
 
             composable<Favoritos> {
-                PantallaFavoritos()
+                PantallaFavoritos(
+                    onLibroClick = { id -> navController.navigate(Detalle(id)) }
+                )
             }
 
             composable<Permisos> {
