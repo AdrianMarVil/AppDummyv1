@@ -1,12 +1,19 @@
 package edu.martinez1Adrian.appdummy.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import edu.martinez1Adrian.appdummy.screens.bienvenida.PantallaBienvenida
+import edu.martinez1Adrian.appdummy.screens.favoritos.PantallaFavoritos
 import edu.martinez1Adrian.appdummy.screens.listado.PantallaListado
 import edu.martinez1Adrian.appdummy.screens.permisos.PantallaGestionPermisos
 
@@ -16,32 +23,66 @@ fun AppNavigation(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = Inicio,
-        modifier = modifier
-    ) {
-        composable<Inicio> {
-            PantallaBienvenida(
-                onEntrar = {
-                    navController.navigate(Listado) {
-                        // Se saca Bienvenida de la pila: "atrás" desde el listado cierra la app
-                        popUpTo(Inicio) { inclusive = true }
+    // Se recompone cada vez que cambia la pantalla de arriba de la pila
+    val entradaActual by navController.currentBackStackEntryAsState()
+    val destinoActual = entradaActual?.destination
+
+    Scaffold(
+        modifier = modifier,
+        // Las pantallas ya gestionan barra de estado y de navegación con su propio Scaffold
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (destinoActual.esPestana()) {
+                AppDummyBottomBar(
+                    destinoActual = destinoActual,
+                    onItemSeleccionado = { item ->
+                        navController.navigate(item.ruta) {
+                            // Listado es la raíz de las pestañas (Inicio ya no está en la pila).
+                            // saveState guarda el estado de la pestaña que se abandona
+                            popUpTo(Listado) { saveState = true }
+                            // No apila otra copia si ya estás en esa pestaña
+                            launchSingleTop = true
+                            // Recupera el estado guardado al volver a la pestaña
+                            restoreState = true
+                        }
                     }
-                }
-            )
+                )
+            }
         }
+    ) { paddingValues ->
+        NavHost(
+            navController = navController,
+            startDestination = Inicio,
+            modifier = Modifier
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+        ) {
+            composable<Inicio> {
+                PantallaBienvenida(
+                    onEntrar = {
+                        navController.navigate(Listado) {
+                            // Se saca Bienvenida de la pila: "atrás" desde el listado cierra la app
+                            popUpTo(Inicio) { inclusive = true }
+                        }
+                    }
+                )
+            }
 
-        composable<Listado> {
-            PantallaListado(
-                onAbrirPermisos = { navController.navigate(Permisos) }
-            )
-        }
+            composable<Listado> {
+                PantallaListado(
+                    onAbrirPermisos = { navController.navigate(Permisos) }
+                )
+            }
 
-        composable<Permisos> {
-            PantallaGestionPermisos(
-                onVolver = { navController.popBackStack() }
-            )
+            composable<Favoritos> {
+                PantallaFavoritos()
+            }
+
+            composable<Permisos> {
+                PantallaGestionPermisos(
+                    onVolver = { navController.popBackStack() }
+                )
+            }
         }
     }
 }
