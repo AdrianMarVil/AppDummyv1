@@ -13,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import edu.martinez1Adrian.appdummy.screens.bienvenida.PantallaBienvenida
+import edu.martinez1Adrian.appdummy.screens.detalle.PantallaDetalle
 import edu.martinez1Adrian.appdummy.screens.favoritos.PantallaFavoritos
 import edu.martinez1Adrian.appdummy.screens.listado.PantallaListado
 import edu.martinez1Adrian.appdummy.screens.permisos.PantallaGestionPermisos
@@ -70,7 +71,15 @@ fun AppNavigation(
 
             composable<Listado> {
                 PantallaListado(
-                    onAbrirPermisos = { navController.navigate(Permisos) }
+                    onAbrirPermisos = { navController.navigate(Permisos) },
+                    // El id viaja dentro de la ruta: Detalle(id) no compila sin él
+                    onLibroClick = { id -> navController.navigate(Detalle(id)) }
+                )
+            }
+
+            composable<Detalle> {
+                PantallaDetalle(
+                    onVolver = { navController.popBackStack() }
                 )
             }
 

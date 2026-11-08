@@ -58,6 +58,7 @@ import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 @Composable
 fun PantallaListado(
     onAbrirPermisos: () -> Unit,
+    onLibroClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibrosViewModel = viewModel(factory = LibrosViewModel.Factory)
 ) {
@@ -89,6 +90,7 @@ fun PantallaListado(
         onToggleLeido = viewModel::onToggleLeido,
         onReintentar = viewModel::cargarLibros,
         onAbrirPermisos = onAbrirPermisos,
+        onLibroClick = onLibroClick,
         modifier = modifier
     )
 }
@@ -103,6 +105,7 @@ fun ContenidoListado(
     onToggleLeido: (Int) -> Unit,
     onReintentar: () -> Unit,
     onAbrirPermisos: () -> Unit,
+    onLibroClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -140,6 +143,7 @@ fun ContenidoListado(
                 onAutorSeleccionado = onAutorSeleccionado,
                 onToggleFavorito = onToggleFavorito,
                 onToggleLeido = onToggleLeido,
+                onLibroClick = onLibroClick,
                 modifier = Modifier.padding(paddingValues)
             )
         }
@@ -153,6 +157,7 @@ private fun ListadoExito(
     onAutorSeleccionado: (String?) -> Unit,
     onToggleFavorito: (Int) -> Unit,
     onToggleLeido: (Int) -> Unit,
+    onLibroClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -246,7 +251,8 @@ private fun ListadoExito(
                     ItemLibro(
                         libro = libro,
                         onToggleFavorito = { onToggleFavorito(libro.id) },
-                        onToggleLeido = { onToggleLeido(libro.id) }
+                        onToggleLeido = { onToggleLeido(libro.id) },
+                        onClick = { onLibroClick(libro.id) }
                     )
                 }
             }
@@ -301,7 +307,8 @@ fun PantallaListadoPreview() {
             onToggleFavorito = {},
             onToggleLeido = {},
             onReintentar = {},
-            onAbrirPermisos = {}
+            onAbrirPermisos = {},
+            onLibroClick = {}
         )
     }
 }

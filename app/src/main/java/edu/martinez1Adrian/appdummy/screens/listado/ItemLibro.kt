@@ -39,11 +39,13 @@ fun ItemLibro(
     libro: Libro,
     onToggleFavorito: () -> Unit,
     onToggleLeido: () -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -130,7 +132,8 @@ fun ItemLibroPreview() {
         ItemLibro(
             libro = librosEstaticos.first(),
             onToggleFavorito = {},
-            onToggleLeido = {}
+            onToggleLeido = {},
+            onClick = {}
         )
     }
 }
