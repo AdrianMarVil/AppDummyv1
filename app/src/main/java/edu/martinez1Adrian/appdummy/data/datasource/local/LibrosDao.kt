@@ -10,49 +10,70 @@ import edu.martinez1Adrian.appdummy.data.model.Libro
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-abstract class LibrosDao {
+interface LibrosDao {
 
-    // --- Lecturas reactivas: devuelven Flow y NO son suspend. Room vuelve a emitir
+    // --- Lecturas reactivas: devuelven Flow y NO llevan suspend. Room vuelve a emitir
     // --- cada vez que cambia la tabla, así que la UI se actualiza sola.
 
-    @Query("SELECT * FROM libros ORDER BY titulo COLLATE NOCASE")
-    abstract fun observarTodos(): Flow<List<Libro>>
+    @Query("SELECT * FROM libros ORDER BY year DESC")
+    fun observarTodos(): Flow<List<Libro>>
 
-    @Query("SELECT * FROM libros WHERE es_favorito = 1 ORDER BY titulo COLLATE NOCASE")
-    abstract fun observarFavoritos(): Flow<List<Libro>>
+    @Query("SELECT * FROM libros WHERE es_favorito = 1 ORDER BY titulo ASC")
+    fun observarFavoritos(): Flow<List<Libro>>
 
-    @Query("SELECT * FROM libros WHERE id = :id")
-    abstract fun observarPorId(id: String): Flow<Libro?>
-
-    // --- Escrituras y lecturas puntuales: suspend, se ejecutan fuera del hilo principal.
+    @Query("SELECT * FROM libros WHERE titulo LIKE '%' || :busqueda || '%' ORDER BY year DESC")
+    fun observarPorTitulo(busqueda: String): Flow<List<Libro>>
 
     @Query("SELECT * FROM libros WHERE id = :id")
-    abstract suspend fun obtenerPorId(id: String): Libro?
+    fun observarPorId(id: String): Flow<Libro?>
 
+    // --- Lecturas puntuales y escrituras: suspend, se ejecutan fuera del hilo principal.
+
+    @Query("SELECT * FROM libros WHERE id = :id")
+    suspend fun obtenerPorId(id: String): Libro?
+
+    @Query("SELECT DISTINCT autor FROM libros ORDER BY autor ASC")
+    suspend fun obtenerAutores(): List<String>?
+
+    // Devuelve -1 en las filas que ya existían (se ignoran, no se sobrescriben)
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract suspend fun insertarSiNoExisten(libros: List<Libro>)
+    suspend fun insertarIgnorando(libros: List<Libro>): List<Long>
 
     @Upsert
-    abstract suspend fun upsert(libro: Libro)
+    suspend fun upsert(libro: Libro)
+
+    // Actualiza sólo los campos que vienen de la red: no toca es_favorito ni leido
+    @Query(
+        """UPDATE libros SET titulo = :titulo, autor = :autor, year = :year,
+           isbn = :isbn, cover = :cover WHERE id = :id"""
+    )
+    suspend fun actualizarDesdeRed(
+        id: String,
+        titulo: String,
+        autor: String,
+        year: Int?,
+        isbn: String,
+        cover: String?
+    )
 
     @Query("UPDATE libros SET es_favorito = NOT es_favorito WHERE id = :id")
-    abstract suspend fun toggleFavorito(id: String)
+    suspend fun toggleFavorito(id: String)
 
     @Query("UPDATE libros SET leido = NOT leido WHERE id = :id")
-    abstract suspend fun toggleLeido(id: String)
+    suspend fun toggleLeido(id: String)
 
     /**
-     * Inserta o actualiza los metadatos de un libro sin perder lo que ha marcado el usuario.
-     * @Transaction hace que la lectura y la escritura sean una sola operación.
+     * Inserta los libros nuevos y, de los que ya existían, actualiza sólo los datos de la red.
+     * Así el usuario no pierde sus marcas de favorito y leído.
+     * @Transaction hace que todo se ejecute como una sola operación.
      */
     @Transaction
-    open suspend fun upsertConservandoFavorito(libro: Libro) {
-        val existente = obtenerPorId(libro.id)
-        val aGuardar = if (existente == null) {
-            libro
-        } else {
-            libro.copy(esFavorito = existente.esFavorito, leido = existente.leido)
+    suspend fun upsertConservandoFavorito(libros: List<Libro>) {
+        val resultados = insertarIgnorando(libros)
+        libros.forEachIndexed { indice, libro ->
+            if (resultados[indice] == -1L) {
+                actualizarDesdeRed(libro.id, libro.titulo, libro.autor, libro.year, libro.isbn, libro.cover)
+            }
         }
-        upsert(aGuardar)
     }
 }

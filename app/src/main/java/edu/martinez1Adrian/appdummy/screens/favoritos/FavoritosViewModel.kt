@@ -12,15 +12,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class FavoritosViewModel(
     private val repository: LibrosRepository
 ) : ViewModel() {
 
-    // Mismo repositorio que el listado: marcar o quitar un favorito allí se ve aquí al momento
-    val uiState: StateFlow<FavoritosUiState> = repository.libros
-        .map { libros ->
-            val favoritos = libros.filter { it.esFavorito }
+    // El filtro lo hace SQLite (observarFavoritos: WHERE es_favorito = 1), no la memoria
+    val uiState: StateFlow<FavoritosUiState> = repository.observarFavoritos()
+        .map { favoritos ->
             if (favoritos.isEmpty()) FavoritosUiState.Vacio else FavoritosUiState.ConFavoritos(favoritos)
         }
         .stateIn(
@@ -30,18 +30,18 @@ class FavoritosViewModel(
         )
 
     fun onToggleFavorito(id: String) {
-        repository.alternarFavorito(id)
+        viewModelScope.launch { repository.toggleFavorito(id) }
     }
 
     fun onToggleLeido(id: String) {
-        repository.alternarLeido(id)
+        viewModelScope.launch { repository.toggleLeido(id) }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as AppDummyApplication
-                FavoritosViewModel(app.librosRepository)
+                FavoritosViewModel(app.container.librosRepository)
             }
         }
     }

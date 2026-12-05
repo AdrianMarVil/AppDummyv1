@@ -1,0 +1,81 @@
+package edu.martinez1Adrian.appdummy.data
+
+import edu.martinez1Adrian.appdummy.data.datasource.local.LibrosDao
+import edu.martinez1Adrian.appdummy.data.datasource.local.LocalDataSource
+import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+
+/**
+ * LocalDataSource en memoria para los tests de JVM (sin Room ni Android).
+ * Guarda los libros en una lista y publica cada cambio en un MutableStateFlow,
+ * que vuelve a emitir igual que haría Room al cambiar la tabla.
+ */
+class FakeLocalDataSource(
+    iniciales: List<Libro> = librosIniciales
+) : LocalDataSource(
+    // El DAO no se usa: todas las funciones que llaman los tests están sobrescritas abajo
+    dao = object : LibrosDao {
+        override fun observarTodos(): Flow<List<Libro>> = flowOf(emptyList())
+        override fun observarFavoritos(): Flow<List<Libro>> = flowOf(emptyList())
+        override fun observarPorTitulo(busqueda: String): Flow<List<Libro>> = flowOf(emptyList())
+        override fun observarPorId(id: String): Flow<Libro?> = flowOf(null)
+        override suspend fun obtenerPorId(id: String): Libro? = null
+        override suspend fun obtenerAutores(): List<String>? = null
+        override suspend fun insertarIgnorando(libros: List<Libro>): List<Long> = emptyList()
+        override suspend fun upsert(libro: Libro) {}
+        override suspend fun actualizarDesdeRed(
+            id: String, titulo: String, autor: String, year: Int?, isbn: String, cover: String?
+        ) {}
+        override suspend fun toggleFavorito(id: String) {}
+        override suspend fun toggleLeido(id: String) {}
+    }
+) {
+    private val librosEnMemoria = iniciales.toMutableList()
+    private val _flow = MutableStateFlow(librosEnMemoria.toList())
+
+    private fun publicar() {
+        _flow.value = librosEnMemoria.toList()
+    }
+
+    // Mismo orden que las consultas del DAO
+    override fun observarTodos(): Flow<List<Libro>> =
+        _flow.asStateFlow().map { libros -> libros.sortedByDescending { it.year } }
+
+    override fun observarFavoritos(): Flow<List<Libro>> =
+        _flow.asStateFlow().map { libros -> libros.filter { it.esFavorito }.sortedBy { it.titulo } }
+
+    override fun observarPorTitulo(busqueda: String): Flow<List<Libro>> =
+        observarTodos().map { libros -> libros.filter { it.titulo.contains(busqueda, ignoreCase = true) } }
+
+    override fun observarPorId(id: String): Flow<Libro?> =
+        _flow.asStateFlow().map { libros -> libros.find { it.id == id } }
+
+    override suspend fun obtenerPorId(id: String): Libro? = librosEnMemoria.find { it.id == id }
+
+    override suspend fun obtenerAutores(): List<String> = librosEnMemoria.map { it.autor }.distinct().sorted()
+
+    override suspend fun insertarIgnorando(libros: List<Libro>) {
+        val nuevos = libros.filter { nuevo -> librosEnMemoria.none { it.id == nuevo.id } }
+        librosEnMemoria.addAll(nuevos)
+        publicar()
+    }
+
+    override suspend fun toggleFavorito(id: String) {
+        val indice = librosEnMemoria.indexOfFirst { it.id == id }
+        if (indice == -1) return
+        librosEnMemoria[indice] = librosEnMemoria[indice].let { it.copy(esFavorito = !it.esFavorito) }
+        publicar()
+    }
+
+    override suspend fun toggleLeido(id: String) {
+        val indice = librosEnMemoria.indexOfFirst { it.id == id }
+        if (indice == -1) return
+        librosEnMemoria[indice] = librosEnMemoria[indice].let { it.copy(leido = !it.leido) }
+        publicar()
+    }
+}

@@ -20,15 +20,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +89,7 @@ fun PantallaListado(
         onAutorSeleccionado = viewModel::onAutorSeleccionado,
         onToggleFavorito = viewModel::onToggleFavorito,
         onToggleLeido = viewModel::onToggleLeido,
-        onReintentar = viewModel::cargarLibros,
+        onCargarEjemplos = viewModel::cargarLibrosDeEjemplo,
         onAbrirPermisos = onAbrirPermisos,
         onNavegaADetalle = onNavegaADetalle,
         modifier = modifier
@@ -103,7 +104,7 @@ fun ContenidoListado(
     onAutorSeleccionado: (String?) -> Unit,
     onToggleFavorito: (String) -> Unit,
     onToggleLeido: (String) -> Unit,
-    onReintentar: () -> Unit,
+    onCargarEjemplos: () -> Unit,
     onAbrirPermisos: () -> Unit,
     onNavegaADetalle: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -112,6 +113,14 @@ fun ContenidoListado(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onCargarEjemplos) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Cargar libros de ejemplo"
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { Text(text = "Catálogo de Libros") },
@@ -134,7 +143,6 @@ fun ContenidoListado(
             is LibrosUiState.Cargando -> EstadoCargando(Modifier.padding(paddingValues))
             is LibrosUiState.Error -> EstadoError(
                 mensaje = uiState.mensaje,
-                onReintentar = onReintentar,
                 modifier = Modifier.padding(paddingValues)
             )
             is LibrosUiState.Exito -> ListadoExito(
@@ -270,7 +278,6 @@ private fun EstadoCargando(modifier: Modifier = Modifier) {
 @Composable
 private fun EstadoError(
     mensaje: String,
-    onReintentar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -288,8 +295,6 @@ private fun EstadoError(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(text = mensaje, style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(12.dp))
-        Button(onClick = onReintentar) { Text("Reintentar") }
     }
 }
 
@@ -306,7 +311,7 @@ fun PantallaListadoPreview() {
             onAutorSeleccionado = {},
             onToggleFavorito = {},
             onToggleLeido = {},
-            onReintentar = {},
+            onCargarEjemplos = {},
             onAbrirPermisos = {},
             onNavegaADetalle = {}
         )

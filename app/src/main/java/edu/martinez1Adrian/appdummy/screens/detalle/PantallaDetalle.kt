@@ -157,7 +157,7 @@ private fun FichaLibro(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        DatoLibro(etiqueta = "Año", valor = libro.year.toString())
+        DatoLibro(etiqueta = "Año", valor = libro.year?.toString() ?: "Desconocido")
         DatoLibro(etiqueta = "ISBN", valor = libro.isbn)
         DatoLibro(etiqueta = "Estado", valor = if (libro.leido) "Leído" else "Pendiente de leer")
 

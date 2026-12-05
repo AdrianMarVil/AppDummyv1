@@ -1,10 +1,12 @@
 package edu.martinez1Adrian.appdummy.screens.listado
 
 import edu.martinez1Adrian.appdummy.MainDispatcherRule
-import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import edu.martinez1Adrian.appdummy.data.model.librosIniciales
+import edu.martinez1Adrian.appdummy.data.FakeLocalDataSource
+import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -21,14 +23,17 @@ class LibrosViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private lateinit var repository: LibrosRepository
     private lateinit var viewModel: LibrosViewModel
 
     @Before
     fun setUp() {
-        // Repositorio nuevo en cada test para que los favoritos no se arrastren entre tests
-        repository = LibrosRepository()
-        viewModel = LibrosViewModel(repository)
+        // Repositorio y "base de datos" nuevos en cada test para que los cambios no se arrastren
+        viewModel = LibrosViewModel(LibrosRepository(FakeLocalDataSource()))
+    }
+
+    // uiState usa WhileSubscribed: hasta que alguien lo escucha no se suscribe a Room
+    private fun TestScope.escucharEstado() {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
 
     private fun estadoExito(): LibrosUiState.Exito {
@@ -43,47 +48,49 @@ class LibrosViewModelTest {
     }
 
     @Test
-    fun `tras la carga el estado es Exito con todos los libros`() = runTest {
-        // advanceUntilIdle avanza el tiempo virtual: el delay de 1 s del repositorio no se espera de verdad
+    fun `al observarlo el estado es Exito con todos los libros`() = runTest {
+        escucharEstado()
         advanceUntilIdle()
 
         val estado = estadoExito()
         assertEquals(librosIniciales.size, estado.libros.size)
-        assertEquals(librosIniciales.map { it.autor }.distinct(), estado.autores)
+        assertEquals(librosIniciales.map { it.autor }.distinct().sorted(), estado.autores)
     }
 
     @Test
     fun `la busqueda filtra por titulo sin distinguir mayusculas`() = runTest {
+        escucharEstado()
+        viewModel.onBusquedaCambiada("fahrenheit")
         advanceUntilIdle()
-
-        viewModel.onBusquedaCambiada("1984")
 
         val estado = estadoExito()
         assertEquals(1, estado.libros.size)
-        assertEquals("1984", estado.libros.first().titulo)
-        assertEquals("1984", estado.textoBusqueda)
+        assertEquals("Fahrenheit 451", estado.libros.first().titulo)
+        assertEquals("fahrenheit", estado.textoBusqueda)
     }
 
     @Test
     fun `la busqueda sin coincidencias deja la lista vacia`() = runTest {
-        advanceUntilIdle()
-
+        escucharEstado()
         viewModel.onBusquedaCambiada("titulo que no existe")
+        advanceUntilIdle()
 
         assertTrue(estadoExito().libros.isEmpty())
     }
 
     @Test
     fun `seleccionar autor filtra y volver a pulsarlo quita el filtro`() = runTest {
-        advanceUntilIdle()
+        escucharEstado()
         val autor = librosIniciales.first().autor
 
         viewModel.onAutorSeleccionado(autor)
+        advanceUntilIdle()
         val filtrado = estadoExito()
         assertEquals(autor, filtrado.autorSeleccionado)
         assertTrue(filtrado.libros.all { it.autor == autor })
 
         viewModel.onAutorSeleccionado(autor)
+        advanceUntilIdle()
         val sinFiltro = estadoExito()
         assertNull(sinFiltro.autorSeleccionado)
         assertEquals(librosIniciales.size, sinFiltro.libros.size)
@@ -91,7 +98,7 @@ class LibrosViewModelTest {
 
     @Test
     fun `marcar favorito actualiza el estado y emite un mensaje`() = runTest {
-        advanceUntilIdle()
+        escucharEstado()
         // Libro que empieza sin marcar como favorito (en los datos de ejemplo algunos ya lo están)
         val libro = librosIniciales.first { !it.esFavorito }
 
@@ -113,7 +120,7 @@ class LibrosViewModelTest {
 
     @Test
     fun `desmarcar favorito emite el mensaje de quitado`() = runTest {
-        advanceUntilIdle()
+        escucharEstado()
         val libro = librosIniciales.first { !it.esFavorito }
         viewModel.onToggleFavorito(libro.id)
         advanceUntilIdle()
@@ -135,12 +142,26 @@ class LibrosViewModelTest {
 
     @Test
     fun `marcar leido se refleja en el estado`() = runTest {
-        advanceUntilIdle()
+        escucharEstado()
         val id = librosIniciales.first { !it.leido }.id
 
         viewModel.onToggleLeido(id)
         advanceUntilIdle()
 
         assertTrue(estadoExito().libros.first { it.id == id }.leido)
+    }
+
+    @Test
+    fun `el FAB carga los libros de ejemplo en una biblioteca vacia sin duplicarlos`() = runTest {
+        viewModel = LibrosViewModel(LibrosRepository(FakeLocalDataSource(iniciales = emptyList())))
+        escucharEstado()
+        advanceUntilIdle()
+        assertTrue(estadoExito().libros.isEmpty())
+
+        viewModel.cargarLibrosDeEjemplo()
+        viewModel.cargarLibrosDeEjemplo()
+        advanceUntilIdle()
+
+        assertEquals(librosIniciales.size, estadoExito().libros.size)
     }
 }

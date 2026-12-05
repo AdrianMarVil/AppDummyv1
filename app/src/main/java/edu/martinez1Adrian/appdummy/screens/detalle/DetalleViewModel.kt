@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class DetalleViewModel(
     savedStateHandle: SavedStateHandle,
@@ -26,13 +27,11 @@ class DetalleViewModel(
     // el ViewModel lee el id sin que la pantalla se lo pase
     private val libroId: String = savedStateHandle.toRoute<Detalle>().id
 
-    // Se deriva del flujo del repositorio: si se marca favorito aquí o en el listado,
-    // el detalle se actualiza solo
-    val uiState: StateFlow<DetalleUiState> = repository.libros
-        .map { libros ->
-            libros.find { it.id == libroId }
-                ?.let { DetalleUiState.Exito(it) }
-                ?: DetalleUiState.NoEncontrado
+    // Observa sólo esta fila de Room (observarPorId): si se marca favorito aquí o en el listado,
+    // Room vuelve a emitir y el detalle se actualiza solo
+    val uiState: StateFlow<DetalleUiState> = repository.observarPorId(libroId)
+        .map { libro ->
+            libro?.let { DetalleUiState.Exito(it) } ?: DetalleUiState.NoEncontrado
         }
         .stateIn(
             scope = viewModelScope,
@@ -42,18 +41,18 @@ class DetalleViewModel(
         )
 
     fun onToggleFavorito() {
-        repository.alternarFavorito(libroId)
+        viewModelScope.launch { repository.toggleFavorito(libroId) }
     }
 
     fun onToggleLeido() {
-        repository.alternarLeido(libroId)
+        viewModelScope.launch { repository.toggleLeido(libroId) }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as AppDummyApplication
-                DetalleViewModel(createSavedStateHandle(), app.librosRepository)
+                DetalleViewModel(createSavedStateHandle(), app.container.librosRepository)
             }
         }
     }

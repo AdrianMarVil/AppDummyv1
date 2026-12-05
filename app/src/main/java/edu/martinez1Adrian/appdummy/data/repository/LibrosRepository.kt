@@ -1,40 +1,34 @@
 package edu.martinez1Adrian.appdummy.data.repository
 
+import edu.martinez1Adrian.appdummy.data.datasource.local.LocalDataSource
 import edu.martinez1Adrian.appdummy.data.model.Libro
 import edu.martinez1Adrian.appdummy.data.model.librosIniciales
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.Flow
 
-class LibrosRepository {
+/**
+ * Punto de entrada a los datos para los ViewModel. Room es la única fuente de verdad:
+ * todo lo que ve la UI sale de estos Flow, que Room vuelve a emitir cuando cambia la tabla.
+ */
+class LibrosRepository(
+    private val localDataSource: LocalDataSource
+) {
 
-    // Única fuente de verdad: listado, detalle y favoritos observan este flujo
-    private val _libros = MutableStateFlow(librosIniciales)
-    val libros: StateFlow<List<Libro>> = _libros.asStateFlow()
+    fun observarLibros(): Flow<List<Libro>> = localDataSource.observarTodos()
 
-    // Simula una carga lenta (red o base de datos) para que se vea el estado Cargando
-    suspend fun obtenerLibros(): List<Libro> {
-        delay(RETARDO_CARGA_MS)
-        return _libros.value
-    }
+    fun observarFavoritos(): Flow<List<Libro>> = localDataSource.observarFavoritos()
 
-    fun obtenerLibroPorId(id: String): Libro? = _libros.value.find { it.id == id }
+    fun observarPorId(id: String): Flow<Libro?> = localDataSource.observarPorId(id)
 
-    fun alternarFavorito(id: String) {
-        _libros.update { libros ->
-            libros.map { if (it.id == id) it.copy(esFavorito = !it.esFavorito) else it }
-        }
-    }
+    suspend fun toggleFavorito(id: String) = localDataSource.toggleFavorito(id)
 
-    fun alternarLeido(id: String) {
-        _libros.update { libros ->
-            libros.map { if (it.id == id) it.copy(leido = !it.leido) else it }
-        }
-    }
+    suspend fun toggleLeido(id: String) = localDataSource.toggleLeido(id)
 
-    companion object {
-        const val RETARDO_CARGA_MS = 1_000L
-    }
+    suspend fun insertarIgnorando(libros: List<Libro>) = localDataSource.insertarIgnorando(libros)
+
+    suspend fun obtenerAutores(): List<String>? = localDataSource.obtenerAutores()
+
+    suspend fun obtenerPorId(id: String): Libro? = localDataSource.obtenerPorId(id)
+
+    /** Lista estática de la v2 que el FAB del listado guarda en Room. */
+    fun getLibros(): List<Libro> = librosIniciales
 }

@@ -75,7 +75,7 @@ fun ItemLibro(
             )
 
             Text(
-                text = "${libro.autor} (${libro.year})",
+                text = libro.year?.let { "${libro.autor} ($it)" } ?: libro.autor,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
                 maxLines = 1,

@@ -7,108 +7,99 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import edu.martinez1Adrian.appdummy.AppDummyApplication
-import edu.martinez1Adrian.appdummy.data.model.Libro
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class LibrosViewModel(
     private val repository: LibrosRepository
 ) : ViewModel() {
 
-    // Backing property: sólo el ViewModel puede modificar el estado
-    private val _uiState = MutableStateFlow<LibrosUiState>(LibrosUiState.Cargando)
-    val uiState: StateFlow<LibrosUiState> = _uiState.asStateFlow()
+    // Lo que ha elegido el usuario; sólo el ViewModel lo modifica
+    private val _busqueda = MutableStateFlow("")
+    private val _autorSeleccionado = MutableStateFlow<String?>(null)
 
     // Sin replay: un evento emitido no se vuelve a entregar al rotar
     private val _eventos = MutableSharedFlow<LibrosEvento>()
     val eventos: SharedFlow<LibrosEvento> = _eventos.asSharedFlow()
 
-    private var todosLosLibros: List<Libro> = emptyList()
-    private var textoBusqueda = ""
-    private var autorSeleccionado: String? = null
-    private var cargaJob: Job? = null
-
-    init {
-        cargarLibros()
-    }
-
-    fun cargarLibros() {
-        cargaJob?.cancel()
-        cargaJob = viewModelScope.launch {
-            _uiState.value = LibrosUiState.Cargando
-            try {
-                repository.obtenerLibros()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.value = LibrosUiState.Error(e.message ?: "No se pudieron cargar los libros")
-                return@launch
-            }
-            // Tras la carga inicial, cualquier cambio del repositorio (favorito, leído) llega aquí
-            repository.libros.collect { libros ->
-                todosLosLibros = libros
-                publicarEstado()
-            }
+    /**
+     * combine junta los libros de Room con la búsqueda y el autor: se recalcula cuando cambia
+     * cualquiera de los tres. stateIn lo convierte en StateFlow; WhileSubscribed(5_000) deja de
+     * escuchar Room 5 s después de que la pantalla desaparezca, pero aguanta una rotación.
+     */
+    val uiState: StateFlow<LibrosUiState> = combine(
+        repository.observarLibros(),
+        _busqueda,
+        _autorSeleccionado
+    ) { libros, busqueda, autor ->
+        val filtrados = libros.filter { libro ->
+            val coincideTexto = libro.titulo.contains(busqueda.trim(), ignoreCase = true)
+            val coincideAutor = autor == null || libro.autor == autor
+            coincideTexto && coincideAutor
         }
+        LibrosUiState.Exito(
+            libros = filtrados,
+            autores = libros.map { it.autor }.distinct().sorted(),
+            textoBusqueda = busqueda,
+            autorSeleccionado = autor
+        ) as LibrosUiState
     }
+        .catch { emit(LibrosUiState.Error(it.message ?: "Error al leer la biblioteca")) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = LibrosUiState.Cargando
+        )
 
     fun onBusquedaCambiada(texto: String) {
-        textoBusqueda = texto
-        publicarEstado()
+        _busqueda.value = texto
     }
 
     fun onAutorSeleccionado(autor: String?) {
-        autorSeleccionado = if (autorSeleccionado == autor) null else autor
-        publicarEstado()
+        _autorSeleccionado.value = if (_autorSeleccionado.value == autor) null else autor
+    }
+
+    /** FAB: guarda en Room los libros de ejemplo; los que ya estaban se ignoran. */
+    fun cargarLibrosDeEjemplo() {
+        viewModelScope.launch {
+            repository.insertarIgnorando(repository.getLibros())
+        }
     }
 
     fun onToggleFavorito(id: String) {
-        val libro = todosLosLibros.find { it.id == id } ?: return
-        repository.alternarFavorito(id)
-
-        val mensaje = if (libro.esFavorito) {
-            "«${libro.titulo}» quitado de favoritos"
-        } else {
-            "«${libro.titulo}» añadido a favoritos"
-        }
+        // Las escrituras en Room son suspend: se lanzan en el scope del ViewModel.
+        // No hace falta tocar uiState: Room vuelve a emitir y la lista se actualiza sola.
         viewModelScope.launch {
+            val libro = repository.obtenerPorId(id) ?: return@launch
+            repository.toggleFavorito(id)
+
+            val mensaje = if (libro.esFavorito) {
+                "«${libro.titulo}» quitado de favoritos"
+            } else {
+                "«${libro.titulo}» añadido a favoritos"
+            }
             _eventos.emit(LibrosEvento.MostrarMensaje(mensaje))
         }
     }
 
     fun onToggleLeido(id: String) {
-        repository.alternarLeido(id)
-    }
-
-    private fun publicarEstado() {
-        if (_uiState.value is LibrosUiState.Error) return
-
-        val filtrados = todosLosLibros.filter { libro ->
-            val coincideTexto = libro.titulo.contains(textoBusqueda.trim(), ignoreCase = true)
-            val coincideAutor = autorSeleccionado == null || libro.autor == autorSeleccionado
-            coincideTexto && coincideAutor
-        }
-        _uiState.value = LibrosUiState.Exito(
-            libros = filtrados,
-            autores = todosLosLibros.map { it.autor }.distinct(),
-            textoBusqueda = textoBusqueda,
-            autorSeleccionado = autorSeleccionado
-        )
+        viewModelScope.launch { repository.toggleLeido(id) }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as AppDummyApplication
-                LibrosViewModel(app.librosRepository)
+                LibrosViewModel(app.container.librosRepository)
             }
         }
     }

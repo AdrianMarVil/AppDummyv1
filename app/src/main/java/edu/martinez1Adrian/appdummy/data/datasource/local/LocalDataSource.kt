@@ -4,22 +4,30 @@ import edu.martinez1Adrian.appdummy.data.model.Libro
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Única clase que conoce el DAO. El repositorio habla con ella y nunca con Room directamente,
- * así que si mañana cambiara la base de datos sólo habría que tocar este paquete.
+ * Única clase que conoce el DAO. El repositorio habla con ella y nunca con Room directamente.
+ * Es `open` para que los tests puedan sustituirla por una versión en memoria (FakeLocalDataSource).
  */
-class LocalDataSource(private val dao: LibrosDao) {
+open class LocalDataSource(private val dao: LibrosDao) {
 
-    fun observarTodos(): Flow<List<Libro>> = dao.observarTodos()
+    open fun observarTodos(): Flow<List<Libro>> = dao.observarTodos()
 
-    fun observarFavoritos(): Flow<List<Libro>> = dao.observarFavoritos()
+    open fun observarFavoritos(): Flow<List<Libro>> = dao.observarFavoritos()
 
-    fun observarPorId(id: String): Flow<Libro?> = dao.observarPorId(id)
+    open fun observarPorTitulo(busqueda: String): Flow<List<Libro>> = dao.observarPorTitulo(busqueda)
 
-    suspend fun obtenerPorId(id: String): Libro? = dao.obtenerPorId(id)
+    open fun observarPorId(id: String): Flow<Libro?> = dao.observarPorId(id)
 
-    suspend fun guardar(libro: Libro) = dao.upsertConservandoFavorito(libro)
+    open suspend fun upsertConservandoFavorito(libros: List<Libro>) = dao.upsertConservandoFavorito(libros)
 
-    suspend fun toggleFavorito(id: String) = dao.toggleFavorito(id)
+    open suspend fun toggleFavorito(id: String) = dao.toggleFavorito(id)
 
-    suspend fun toggleLeido(id: String) = dao.toggleLeido(id)
+    open suspend fun toggleLeido(id: String) = dao.toggleLeido(id)
+
+    open suspend fun insertarIgnorando(libros: List<Libro>) {
+        dao.insertarIgnorando(libros)
+    }
+
+    open suspend fun obtenerAutores(): List<String>? = dao.obtenerAutores()
+
+    open suspend fun obtenerPorId(id: String): Libro? = dao.obtenerPorId(id)
 }
