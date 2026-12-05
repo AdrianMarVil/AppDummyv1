@@ -3,6 +3,7 @@ package edu.martinez1Adrian.appdummy.screens.listado
 import edu.martinez1Adrian.appdummy.MainDispatcherRule
 import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import edu.martinez1Adrian.appdummy.data.FakeLocalDataSource
+import edu.martinez1Adrian.appdummy.data.FakeRemoteDataSource
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -28,7 +29,7 @@ class LibrosViewModelTest {
     @Before
     fun setUp() {
         // Repositorio y "base de datos" nuevos en cada test para que los cambios no se arrastren
-        viewModel = LibrosViewModel(LibrosRepository(FakeLocalDataSource()))
+        viewModel = LibrosViewModel(LibrosRepository(FakeLocalDataSource(), FakeRemoteDataSource()))
     }
 
     // uiState usa WhileSubscribed: hasta que alguien lo escucha no se suscribe a Room
@@ -153,7 +154,7 @@ class LibrosViewModelTest {
 
     @Test
     fun `el FAB carga los libros de ejemplo en una biblioteca vacia sin duplicarlos`() = runTest {
-        viewModel = LibrosViewModel(LibrosRepository(FakeLocalDataSource(iniciales = emptyList())))
+        viewModel = LibrosViewModel(LibrosRepository(FakeLocalDataSource(iniciales = emptyList()), FakeRemoteDataSource()))
         escucharEstado()
         advanceUntilIdle()
         assertTrue(estadoExito().libros.isEmpty())

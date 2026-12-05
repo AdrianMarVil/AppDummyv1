@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Portada genérica: fondo gris con un libro en el centro (placeholder y error de CaratulaLibro) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="180dp"
+    android:viewportWidth="120"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M0,0h120v180h-120z" />
+    <path
+        android:fillColor="#9E9E9E"
+        android:pathData="M40,60h40a4,4 0,0 1,4 4v52a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-52a4,4 0,0 1,4 -4zM44,68v44h32v-44z" />
+    <path
+        android:fillColor="#9E9E9E"
+        android:pathData="M50,76h20v4h-20zM50,86h20v4h-20z" />
+</vector>

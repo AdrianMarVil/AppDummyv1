@@ -3,6 +3,7 @@ package edu.martinez1Adrian.appdummy.screens.favoritos
 import edu.martinez1Adrian.appdummy.MainDispatcherRule
 import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import edu.martinez1Adrian.appdummy.data.FakeLocalDataSource
+import edu.martinez1Adrian.appdummy.data.FakeRemoteDataSource
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -21,7 +22,7 @@ class FavoritosViewModelTest {
 
     @Test
     fun `muestra solo los libros marcados como favoritos`() = runTest {
-        val viewModel = FavoritosViewModel(LibrosRepository(FakeLocalDataSource()))
+        val viewModel = FavoritosViewModel(LibrosRepository(FakeLocalDataSource(), FakeRemoteDataSource()))
         // WhileSubscribed sólo calcula el estado si alguien lo está escuchando
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -32,7 +33,7 @@ class FavoritosViewModelTest {
 
     @Test
     fun `al quitar todos los favoritos el estado es Vacio`() = runTest {
-        val viewModel = FavoritosViewModel(LibrosRepository(FakeLocalDataSource()))
+        val viewModel = FavoritosViewModel(LibrosRepository(FakeLocalDataSource(), FakeRemoteDataSource()))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
 
         librosIniciales.filter { it.esFavorito }.forEach { viewModel.onToggleFavorito(it.id) }

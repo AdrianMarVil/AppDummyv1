@@ -1,5 +1,7 @@
 package edu.martinez1Adrian.appdummy.data.model
 
+import edu.martinez1Adrian.appdummy.utils.OpenLibrary
+
 /**
  * Los cinco libros de la v2. El FAB del listado los inserta en Room (ignorando los que ya existan)
  * y también los usan las @Preview. Llevan el prefijo /local/ porque no vienen de Open Library.
@@ -11,7 +13,7 @@ val librosIniciales = listOf(
         autor = "Gabriel García Márquez",
         year = 1967,
         isbn = "9780307474728",
-        cover = "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1327881361i/320.jpg",
+        cover = OpenLibrary.urlCaratulaPorIsbn("9780307474728"),
         esFavorito = true,
         leido = true
     ),
@@ -21,7 +23,7 @@ val librosIniciales = listOf(
         autor = "George Orwell",
         year = 1949,
         isbn = "9780451524935",
-        cover = "https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg",
+        cover = OpenLibrary.urlCaratulaPorIsbn("9780451524935"),
         esFavorito = false,
         leido = true
     ),
@@ -31,7 +33,7 @@ val librosIniciales = listOf(
         autor = "J.R.R. Tolkien",
         year = 1954,
         isbn = "9780544003415",
-        cover = "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1566425108i/33.jpg",
+        cover = OpenLibrary.urlCaratulaPorIsbn("9780544003415"),
         esFavorito = true,
         leido = false
     ),
@@ -41,7 +43,7 @@ val librosIniciales = listOf(
         autor = "Ray Bradbury",
         year = 1953,
         isbn = "9781451673319",
-        cover = "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1383718290i/13079982.jpg",
+        cover = OpenLibrary.urlCaratulaPorIsbn("9781451673319"),
         esFavorito = false,
         leido = false
     ),
@@ -51,7 +53,7 @@ val librosIniciales = listOf(
         autor = "Gabriel García Márquez",
         year = 1981,
         isbn = "9781400034710",
-        cover = "https://covers.openlibrary.org/b/isbn/9781400034710-L.jpg",
+        cover = OpenLibrary.urlCaratulaPorIsbn("9781400034710"),
         esFavorito = false,
         leido = true
     )

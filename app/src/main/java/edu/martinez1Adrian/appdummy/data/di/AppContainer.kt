@@ -3,14 +3,18 @@ package edu.martinez1Adrian.appdummy.data.di
 import android.content.Context
 import edu.martinez1Adrian.appdummy.data.datasource.local.AppDatabase
 import edu.martinez1Adrian.appdummy.data.datasource.local.LocalDataSource
+import edu.martinez1Adrian.appdummy.data.datasource.remote.RemoteDataSource
+import edu.martinez1Adrian.appdummy.data.datasource.remote.RetrofitClient
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
+import okhttp3.OkHttpClient
 
 /**
  * Contenedor de dependencias manual (sin Hilt ni Koin): dice QUÉ ofrece la capa de datos.
- * Los ViewModel sólo ven el repositorio; la base de datos y las fuentes de datos quedan escondidas.
+ * Los ViewModel sólo ven el repositorio; el OkHttpClient se expone para que Coil lo comparta.
  */
 interface AppContainer {
     val librosRepository: LibrosRepository
+    val okHttpClient: OkHttpClient
 }
 
 /**
@@ -25,7 +29,13 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         LocalDataSource(database.libroDao())
     }
 
+    override val okHttpClient: OkHttpClient by lazy { RetrofitClient.okHttpClient }
+
+    private val remoteDataSource: RemoteDataSource by lazy {
+        RemoteDataSource(RetrofitClient.openLibraryApiService)
+    }
+
     override val librosRepository: LibrosRepository by lazy {
-        LibrosRepository(localDataSource)
+        LibrosRepository(localDataSource, remoteDataSource)
     }
 }

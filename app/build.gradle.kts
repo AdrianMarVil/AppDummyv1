@@ -40,6 +40,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // Genera BuildConfig: RetrofitClient usa BuildConfig.DEBUG para el nivel de log
+        buildConfig = true
     }
 }
 
