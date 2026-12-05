@@ -65,6 +65,12 @@ class FakeLocalDataSource(
         publicar()
     }
 
+    override suspend fun guardar(libro: Libro) {
+        librosEnMemoria.removeAll { it.id == libro.id }
+        librosEnMemoria.add(libro)
+        publicar()
+    }
+
     override suspend fun toggleFavorito(id: String) {
         val indice = librosEnMemoria.indexOfFirst { it.id == id }
         if (indice == -1) return

@@ -17,3 +17,6 @@ object Favoritos
 
 @Serializable
 object Permisos
+
+@Serializable
+data object NuevoLibro

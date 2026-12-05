@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +61,7 @@ import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 fun PantallaListado(
     onAbrirPermisos: () -> Unit,
     onNavegaADetalle: (String) -> Unit,
+    onNavegaANuevoLibro: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibrosViewModel = viewModel(factory = LibrosViewModel.Factory)
 ) {
@@ -92,6 +94,7 @@ fun PantallaListado(
         onCargarEjemplos = viewModel::cargarLibrosDeEjemplo,
         onAbrirPermisos = onAbrirPermisos,
         onNavegaADetalle = onNavegaADetalle,
+        onNavegaANuevoLibro = onNavegaANuevoLibro,
         modifier = modifier
     )
 }
@@ -107,6 +110,7 @@ fun ContenidoListado(
     onCargarEjemplos: () -> Unit,
     onAbrirPermisos: () -> Unit,
     onNavegaADetalle: (String) -> Unit,
+    onNavegaANuevoLibro: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -114,10 +118,10 @@ fun ContenidoListado(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onCargarEjemplos) {
+            FloatingActionButton(onClick = onNavegaANuevoLibro) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "Cargar libros de ejemplo"
+                    contentDescription = "Añadir libro"
                 )
             }
         },
@@ -125,6 +129,13 @@ fun ContenidoListado(
             TopAppBar(
                 title = { Text(text = "Catálogo de Libros") },
                 actions = {
+                    // Lo que antes hacía el FAB: guarda en Room los cinco libros de ejemplo
+                    IconButton(onClick = onCargarEjemplos) {
+                        Icon(
+                            imageVector = Icons.Default.LibraryAdd,
+                            contentDescription = "Cargar libros de ejemplo"
+                        )
+                    }
                     IconButton(onClick = onAbrirPermisos) {
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
@@ -313,7 +324,8 @@ fun PantallaListadoPreview() {
             onToggleLeido = {},
             onCargarEjemplos = {},
             onAbrirPermisos = {},
-            onNavegaADetalle = {}
+            onNavegaADetalle = {},
+            onNavegaANuevoLibro = {}
         )
     }
 }

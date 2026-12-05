@@ -16,6 +16,7 @@ import edu.martinez1Adrian.appdummy.screens.bienvenida.PantallaBienvenida
 import edu.martinez1Adrian.appdummy.screens.detalle.PantallaDetalle
 import edu.martinez1Adrian.appdummy.screens.favoritos.PantallaFavoritos
 import edu.martinez1Adrian.appdummy.screens.listado.PantallaListado
+import edu.martinez1Adrian.appdummy.screens.nuevo.PantallaNuevoLibro
 import edu.martinez1Adrian.appdummy.screens.permisos.PantallaGestionPermisos
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
@@ -76,7 +77,16 @@ fun AppNavigation(
                     PantallaListado(
                         onAbrirPermisos = { navController.navigate(Permisos) },
                         // El id viaja dentro de la ruta: Detalle(id) no compila sin él
-                        onNavegaADetalle = { id -> navController.navigate(Detalle(id)) }
+                        onNavegaADetalle = { id -> navController.navigate(Detalle(id)) },
+                        onNavegaANuevoLibro = { navController.navigate(NuevoLibro) }
+                    )
+                }
+
+                composable<NuevoLibro> {
+                    // Al guardar o cancelar se vuelve al listado; Room ya avisa a la lista del libro nuevo
+                    PantallaNuevoLibro(
+                        onGuardado = { navController.navigateUp() },
+                        onCancelar = { navController.navigateUp() }
                     )
                 }
 

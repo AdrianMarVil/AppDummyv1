@@ -22,7 +22,12 @@ class FakeRemoteDataSource(
             BusquedaResponseDto()
     }
 ) {
+    // Cuántas búsquedas por título se han hecho: sirve para comprobar el debounce
+    var busquedasPorTitulo = 0
+        private set
+
     override suspend fun buscarPorTitulo(titulo: String, limite: Int): List<Libro> {
+        busquedasPorTitulo++
         if (debeFallar) throw IOException("Sin conexión simulada")
         return librosRemotos.filter { it.titulo.contains(titulo, ignoreCase = true) }.take(limite)
     }
