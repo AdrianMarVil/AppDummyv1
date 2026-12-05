@@ -55,7 +55,7 @@ internal val librosEstaticos = listOf(
         autor = "George Orwell",
         year = 1949,
         isbn = "978-0451524935",
-        cover = "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1657781256i/5470.jpg",
+        cover = "https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg",
         esFavorito = false,
         leido = true
     ),
@@ -85,7 +85,7 @@ internal val librosEstaticos = listOf(
         autor = "Gabriel García Márquez",
         year = 1981,
         isbn = "978-1400034710",
-        cover = "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1585860361i/23878.jpg",
+        cover = "https://covers.openlibrary.org/b/isbn/9781400034710-L.jpg",
         esFavorito = false,
         leido = true
     )

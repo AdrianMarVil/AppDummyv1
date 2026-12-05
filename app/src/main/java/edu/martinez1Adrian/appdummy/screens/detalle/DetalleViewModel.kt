@@ -11,7 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.toRoute
 import edu.martinez1Adrian.appdummy.AppDummyApplication
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
-import edu.martinez1Adrian.appdummy.navigation.Detalle
+import edu.martinez1Adrian.appdummy.navegacion.Detalle
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map

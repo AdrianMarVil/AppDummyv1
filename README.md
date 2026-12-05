@@ -1,66 +1,56 @@
-\# AppDummy v1 — G-APPDUMMY-V1
+# AppDummy v2 — G-APPDUMMY-V2
 
-Adrián Martínez Villalba · NIA: 10699924
+Adrián Martínez Villalba · NIA 10699924
 
+## Qué hace
 
+Biblioteca personal en Jetpack Compose. Tras una pantalla de bienvenida, muestra un catálogo de libros con búsqueda por título, filtro por autor y marcas de favorito y leído; cada libro abre su ficha de detalle. Una barra inferior alterna entre el catálogo y los favoritos, y desde la barra superior se gestiona el permiso de cámara. Al marcar un favorito aparece un Snackbar.
 
-\## Qué hace
+## Arquitectura
 
-AppDummy v1 es la primera versión de una aplicación de biblioteca personal desarrollada con Jetpack Compose. Permite gestionar una pantalla de bienvenida con validación de nombre y persistencia tras la rotación de pantalla, explorar un catálogo de libros con buscador dinámico por título y filtro interactivo por autor en tiempo real, compartir citas o detalles de libros mediante intents implícitos del sistema, y gestionar reactivamente el ciclo de vida de los permisos de cámara con enlaces directos a los ajustes del sistema.
+```
+UI (Pantalla* + Contenido*)  →  eventos  →  ViewModel  →  LibrosRepository
+UI  ←  StateFlow<UiState> / SharedFlow<Evento>  ←  ViewModel  ←  StateFlow<List<Libro>>
+```
 
+- `Libro` (data/model): modelo inmutable del libro.
+- `LibrosRepository` (data/repository): única fuente de verdad; datos estáticos en un `StateFlow`, con un retardo simulado de 1 s.
+- `AppDummyApplication`: crea una sola instancia del repositorio, que las Factory de los ViewModel obtienen con `APPLICATION_KEY`.
+- `LibrosViewModel` + `LibrosUiState` (Cargando/Exito/Error) + `LibrosEvento`: búsqueda, filtro, favorito, leído y el Snackbar.
+- `DetalleViewModel` + `DetalleUiState` (Cargando/Exito/NoEncontrado): lee el `id` de la ruta con `SavedStateHandle`.
+- `FavoritosViewModel` + `FavoritosUiState` (Cargando/Vacio/ConFavoritos): filtra los favoritos del repositorio.
 
+## Grafo de navegación
 
-\## Estructura
+| Destino | Argumentos | Cómo se llega |
+|---|---|---|
+| `Inicio` (inicial) | — | Al abrir la app |
+| `Listado` | — | Entrar (`popUpTo(Inicio) { inclusive = true }`) o pestaña |
+| `Favoritos` | — | Pestaña de la barra inferior |
+| `Detalle` | `id: Int` | Tocar un libro: `navigate(Detalle(id))`; se vuelve con `navigateUp()` |
+| `Permisos` | — | Icono de cámara de la TopAppBar del listado |
 
-\- `MainActivity.kt`: Punto de entrada de la aplicación que inicializa el tema Material 3 y carga la pantalla activa.
+Las pestañas navegan con `popUpTo(Listado) { saveState = true }`, `launchSingleTop` y `restoreState`, así que la pila nunca crece al cambiar de pestaña y el scroll se conserva. Como `Inicio` sale de la pila, Atrás desde el listado cierra la app.
 
-\- `PantallaBienvenida.kt`: Pantalla de bienvenida con validación reactiva de usuario, soporte para giros y estructura Scaffold.
-
-\- `LibroUI.kt`: Clase de datos inmutable que modela cada libro y contiene la lista de 5 elementos de prueba.
-
-\- `ItemLibro.kt`: Tarjeta individual de libro con carga asíncrona de portadas (Coil 3), marcadores y acción de compartir.
-
-\- `PantallaListado.kt`: Rejilla LazyVerticalGrid de dos columnas con búsqueda reactiva, FilterChips y estado vacío.
-
-\- `PantallaGestionPermisos.kt`: Gestión completa del permiso de cámara con máquina de estados sealed class y selector de ajustes.
-
-
-
-\## Dependencias añadidas
+## Dependencias añadidas
 
 | Librería | Para qué |
+|---|---|
+| `lifecycle-viewmodel-compose` | `viewModel()` y `viewModelFactory` en Compose |
+| `lifecycle-runtime-compose` | `collectAsStateWithLifecycle()` y `repeatOnLifecycle` |
+| `navigation-compose` | `NavHost`, rutas tipadas y `SavedStateHandle.toRoute()` |
+| Plugin `kotlin-serialization` + `kotlinx-serialization-json` | Rutas `@Serializable` |
+| `kotlinx-coroutines-test` | `runTest` y `advanceUntilIdle()` en los tests |
 
-| :--- | :--- |
+## Decisiones propias
 
-| `androidx.compose.material:material-icons-extended` | Proporciona iconos vectoriales de Material Design (Book, Favorite, Bookmark, Settings, Clear). |
+1. **Repositorio con `StateFlow` compartido.** Listado, detalle y favoritos observan el mismo flujo, así que un favorito marcado en una pantalla se ve al momento en las demás sin pasar datos entre ellas.
+2. **`popUpTo(Listado)` en la barra inferior en vez del destino inicial del grafo.** `Inicio` ya no está en la pila, así que `findStartDestination()` no haría nada y las pantallas se acumularían.
+3. **Pantallas divididas en `Pantalla*` (con ViewModel) y `Contenido*` (sin estado).** Las `@Preview` funcionan sin ViewModel ni navegación y la UI se prueba con datos fijos.
 
-| `io.coil-kt.coil3:coil-compose` | Permite la carga reactiva y eficiente de portadas remotas mediante el composable AsyncImage. |
+## Limitaciones conocidas
 
-| `io.coil-kt.coil3:coil-network-okhttp` | Motor de cliente HTTP necesario en Coil 3 para realizar las descargas de imágenes desde internet. |
-
-
-
-\## Permisos declarados
-
-| Permiso | Por qué es necesario |
-
-| :--- | :--- |
-
-| `android.permission.CAMERA` | Requerido para capturar portadas y escanear códigos de barras e ISBN de libros físicos en futuras versiones. |
-
-
-
-\## Decisiones propias
-
-1\. \*\*Persistencia mediante `rememberSaveable`\*\*: En la pantalla de bienvenida se utilizó `rememberSaveable` en lugar de un `remember` estándar para garantizar que el texto introducido sobreviva a la recreación de la Activity al rotar la pantalla.
-
-2\. \*\*Generación dinámica y memoizada de filtros\*\*: Los autores se extraen dinámicamente de la lista con `remember(librosIniciales) { libros.map { it.autor }.distinct() }`, permitiendo que los chips de filtrado se adapten a cualquier catálogo sin código duplicado.
-
-3\. \*\*Declaración no restrictiva de hardware\*\*: En el `AndroidManifest.xml` se configuró `android.hardware.camera` con `required="false"` para evitar que la aplicación quede oculta en la tienda para dispositivos sin cámara física.
-
-
-
-\## Limitaciones conocidas
-
-Al ser la versión v1 centrada en los fundamentos de Compose, la aplicación carece de una arquitectura formal MVVM/MVI y de Jetpack Navigation; el estado de favoritos y lecturas se mantiene únicamente en memoria y se reinicia al cerrar la aplicación por completo.
-
+- No hay persistencia: favoritos y leídos se pierden al cerrar la app (con más tiempo usaría Room o DataStore).
+- En horizontal, el buscador y los filtros dejan poco espacio a la cuadrícula.
+- `DetalleViewModel` no tiene tests: `toRoute()` necesita Android y haría falta Robolectric.
+- Las portadas dependen de URLs externas; si fallan, la tarjeta se queda sin imagen.

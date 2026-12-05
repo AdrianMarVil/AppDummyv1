@@ -1,4 +1,4 @@
-package edu.martinez1Adrian.appdummy.navigation
+package edu.martinez1Adrian.appdummy.navegacion
 
 import kotlinx.serialization.Serializable
 

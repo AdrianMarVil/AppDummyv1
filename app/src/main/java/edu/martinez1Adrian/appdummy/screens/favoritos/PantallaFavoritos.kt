@@ -37,7 +37,7 @@ import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
 fun PantallaFavoritos(
-    onLibroClick: (Int) -> Unit,
+    onNavegaADetalle: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FavoritosViewModel = viewModel(factory = FavoritosViewModel.Factory)
 ) {
@@ -47,7 +47,7 @@ fun PantallaFavoritos(
         uiState = uiState,
         onToggleFavorito = viewModel::onToggleFavorito,
         onToggleLeido = viewModel::onToggleLeido,
-        onLibroClick = onLibroClick,
+        onNavegaADetalle = onNavegaADetalle,
         modifier = modifier
     )
 }
@@ -58,7 +58,7 @@ fun ContenidoFavoritos(
     uiState: FavoritosUiState,
     onToggleFavorito: (Int) -> Unit,
     onToggleLeido: (Int) -> Unit,
-    onLibroClick: (Int) -> Unit,
+    onNavegaADetalle: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -95,7 +95,7 @@ fun ContenidoFavoritos(
                         libro = libro,
                         onToggleFavorito = { onToggleFavorito(libro.id) },
                         onToggleLeido = { onToggleLeido(libro.id) },
-                        onClick = { onLibroClick(libro.id) }
+                        onClick = { onNavegaADetalle(libro.id) }
                     )
                 }
             }
@@ -142,7 +142,7 @@ fun PantallaFavoritosPreview() {
             uiState = FavoritosUiState.ConFavoritos(librosEstaticos.filter { it.esFavorito }),
             onToggleFavorito = {},
             onToggleLeido = {},
-            onLibroClick = {}
+            onNavegaADetalle = {}
         )
     }
 }
@@ -155,7 +155,7 @@ fun PantallaFavoritosVacioPreview() {
             uiState = FavoritosUiState.Vacio,
             onToggleFavorito = {},
             onToggleLeido = {},
-            onLibroClick = {}
+            onNavegaADetalle = {}
         )
     }
 }
