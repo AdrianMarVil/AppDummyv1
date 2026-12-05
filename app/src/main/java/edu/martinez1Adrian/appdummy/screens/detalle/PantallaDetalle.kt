@@ -46,7 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import edu.martinez1Adrian.appdummy.data.model.Libro
-import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
@@ -238,7 +238,7 @@ private fun LibroNoEncontrado(onVolver: () -> Unit, modifier: Modifier = Modifie
 fun PantallaDetallePreview() {
     AppDummyv1Theme {
         ContenidoDetalle(
-            uiState = DetalleUiState.Exito(librosEstaticos.first()),
+            uiState = DetalleUiState.Exito(librosIniciales.first()),
             onVolver = {},
             onToggleFavorito = {},
             onToggleLeido = {}

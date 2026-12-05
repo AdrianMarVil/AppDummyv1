@@ -31,7 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import edu.martinez1Adrian.appdummy.data.model.Libro
-import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
@@ -130,7 +130,7 @@ fun ItemLibro(
 fun ItemLibroPreview() {
     AppDummyv1Theme {
         ItemLibro(
-            libro = librosEstaticos.first(),
+            libro = librosIniciales.first(),
             onToggleFavorito = {},
             onToggleLeido = {},
             onClick = {}

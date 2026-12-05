@@ -2,7 +2,7 @@ package edu.martinez1Adrian.appdummy.screens.favoritos
 
 import edu.martinez1Adrian.appdummy.MainDispatcherRule
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
-import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,7 +25,7 @@ class FavoritosViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
-        val esperados = librosEstaticos.filter { it.esFavorito }
+        val esperados = librosIniciales.filter { it.esFavorito }
         assertEquals(FavoritosUiState.ConFavoritos(esperados), viewModel.uiState.value)
     }
 
@@ -34,7 +34,7 @@ class FavoritosViewModelTest {
         val viewModel = FavoritosViewModel(LibrosRepository())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
 
-        librosEstaticos.filter { it.esFavorito }.forEach { viewModel.onToggleFavorito(it.id) }
+        librosIniciales.filter { it.esFavorito }.forEach { viewModel.onToggleFavorito(it.id) }
         advanceUntilIdle()
 
         assertEquals(FavoritosUiState.Vacio, viewModel.uiState.value)

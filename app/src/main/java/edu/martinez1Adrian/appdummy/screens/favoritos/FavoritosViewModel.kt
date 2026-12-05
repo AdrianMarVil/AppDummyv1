@@ -29,11 +29,11 @@ class FavoritosViewModel(
             initialValue = FavoritosUiState.Cargando
         )
 
-    fun onToggleFavorito(id: Int) {
+    fun onToggleFavorito(id: String) {
         repository.alternarFavorito(id)
     }
 
-    fun onToggleLeido(id: Int) {
+    fun onToggleLeido(id: String) {
         repository.alternarLeido(id)
     }
 

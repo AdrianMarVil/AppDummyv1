@@ -70,7 +70,7 @@ class LibrosViewModel(
         publicarEstado()
     }
 
-    fun onToggleFavorito(id: Int) {
+    fun onToggleFavorito(id: String) {
         val libro = todosLosLibros.find { it.id == id } ?: return
         repository.alternarFavorito(id)
 
@@ -84,7 +84,7 @@ class LibrosViewModel(
         }
     }
 
-    fun onToggleLeido(id: Int) {
+    fun onToggleLeido(id: String) {
         repository.alternarLeido(id)
     }
 

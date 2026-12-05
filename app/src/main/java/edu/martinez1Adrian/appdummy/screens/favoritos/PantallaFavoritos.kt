@@ -31,13 +31,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import edu.martinez1Adrian.appdummy.screens.listado.ItemLibro
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
 fun PantallaFavoritos(
-    onNavegaADetalle: (Int) -> Unit,
+    onNavegaADetalle: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FavoritosViewModel = viewModel(factory = FavoritosViewModel.Factory)
 ) {
@@ -56,9 +56,9 @@ fun PantallaFavoritos(
 @Composable
 fun ContenidoFavoritos(
     uiState: FavoritosUiState,
-    onToggleFavorito: (Int) -> Unit,
-    onToggleLeido: (Int) -> Unit,
-    onNavegaADetalle: (Int) -> Unit,
+    onToggleFavorito: (String) -> Unit,
+    onToggleLeido: (String) -> Unit,
+    onNavegaADetalle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -139,7 +139,7 @@ private fun FavoritosVacio(modifier: Modifier = Modifier) {
 fun PantallaFavoritosPreview() {
     AppDummyv1Theme {
         ContenidoFavoritos(
-            uiState = FavoritosUiState.ConFavoritos(librosEstaticos.filter { it.esFavorito }),
+            uiState = FavoritosUiState.ConFavoritos(librosIniciales.filter { it.esFavorito }),
             onToggleFavorito = {},
             onToggleLeido = {},
             onNavegaADetalle = {}

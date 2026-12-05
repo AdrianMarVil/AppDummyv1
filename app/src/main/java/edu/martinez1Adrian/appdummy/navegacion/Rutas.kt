@@ -10,7 +10,7 @@ object Inicio
 object Listado
 
 @Serializable
-data class Detalle(val id: Int)
+data class Detalle(val id: String)
 
 @Serializable
 object Favoritos

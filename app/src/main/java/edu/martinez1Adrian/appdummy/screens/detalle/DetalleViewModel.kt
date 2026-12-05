@@ -24,7 +24,7 @@ class DetalleViewModel(
 
     // Navigation guarda los argumentos de la ruta en el SavedStateHandle:
     // el ViewModel lee el id sin que la pantalla se lo pase
-    private val libroId: Int = savedStateHandle.toRoute<Detalle>().id
+    private val libroId: String = savedStateHandle.toRoute<Detalle>().id
 
     // Se deriva del flujo del repositorio: si se marca favorito aquí o en el listado,
     // el detalle se actualiza solo

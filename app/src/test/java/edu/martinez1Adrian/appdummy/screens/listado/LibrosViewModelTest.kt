@@ -2,7 +2,7 @@ package edu.martinez1Adrian.appdummy.screens.listado
 
 import edu.martinez1Adrian.appdummy.MainDispatcherRule
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
-import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -48,8 +48,8 @@ class LibrosViewModelTest {
         advanceUntilIdle()
 
         val estado = estadoExito()
-        assertEquals(librosEstaticos.size, estado.libros.size)
-        assertEquals(librosEstaticos.map { it.autor }.distinct(), estado.autores)
+        assertEquals(librosIniciales.size, estado.libros.size)
+        assertEquals(librosIniciales.map { it.autor }.distinct(), estado.autores)
     }
 
     @Test
@@ -76,7 +76,7 @@ class LibrosViewModelTest {
     @Test
     fun `seleccionar autor filtra y volver a pulsarlo quita el filtro`() = runTest {
         advanceUntilIdle()
-        val autor = librosEstaticos.first().autor
+        val autor = librosIniciales.first().autor
 
         viewModel.onAutorSeleccionado(autor)
         val filtrado = estadoExito()
@@ -86,14 +86,14 @@ class LibrosViewModelTest {
         viewModel.onAutorSeleccionado(autor)
         val sinFiltro = estadoExito()
         assertNull(sinFiltro.autorSeleccionado)
-        assertEquals(librosEstaticos.size, sinFiltro.libros.size)
+        assertEquals(librosIniciales.size, sinFiltro.libros.size)
     }
 
     @Test
     fun `marcar favorito actualiza el estado y emite un mensaje`() = runTest {
         advanceUntilIdle()
         // Libro que empieza sin marcar como favorito (en los datos de ejemplo algunos ya lo están)
-        val libro = librosEstaticos.first { !it.esFavorito }
+        val libro = librosIniciales.first { !it.esFavorito }
 
         // Se empieza a escuchar ANTES de emitir: un SharedFlow sin replay no guarda eventos pasados
         val eventos = mutableListOf<LibrosEvento>()
@@ -114,7 +114,7 @@ class LibrosViewModelTest {
     @Test
     fun `desmarcar favorito emite el mensaje de quitado`() = runTest {
         advanceUntilIdle()
-        val libro = librosEstaticos.first { !it.esFavorito }
+        val libro = librosIniciales.first { !it.esFavorito }
         viewModel.onToggleFavorito(libro.id)
         advanceUntilIdle()
 
@@ -136,7 +136,7 @@ class LibrosViewModelTest {
     @Test
     fun `marcar leido se refleja en el estado`() = runTest {
         advanceUntilIdle()
-        val id = librosEstaticos.first { !it.leido }.id
+        val id = librosIniciales.first { !it.leido }.id
 
         viewModel.onToggleLeido(id)
         advanceUntilIdle()

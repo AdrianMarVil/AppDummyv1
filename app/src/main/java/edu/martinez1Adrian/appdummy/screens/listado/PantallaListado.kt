@@ -52,13 +52,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import edu.martinez1Adrian.appdummy.data.repository.librosEstaticos
+import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
 
 @Composable
 fun PantallaListado(
     onAbrirPermisos: () -> Unit,
-    onNavegaADetalle: (Int) -> Unit,
+    onNavegaADetalle: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibrosViewModel = viewModel(factory = LibrosViewModel.Factory)
 ) {
@@ -101,11 +101,11 @@ fun ContenidoListado(
     uiState: LibrosUiState,
     onBusquedaCambiada: (String) -> Unit,
     onAutorSeleccionado: (String?) -> Unit,
-    onToggleFavorito: (Int) -> Unit,
-    onToggleLeido: (Int) -> Unit,
+    onToggleFavorito: (String) -> Unit,
+    onToggleLeido: (String) -> Unit,
     onReintentar: () -> Unit,
     onAbrirPermisos: () -> Unit,
-    onNavegaADetalle: (Int) -> Unit,
+    onNavegaADetalle: (String) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -155,9 +155,9 @@ private fun ListadoExito(
     estado: LibrosUiState.Exito,
     onBusquedaCambiada: (String) -> Unit,
     onAutorSeleccionado: (String?) -> Unit,
-    onToggleFavorito: (Int) -> Unit,
-    onToggleLeido: (Int) -> Unit,
-    onNavegaADetalle: (Int) -> Unit,
+    onToggleFavorito: (String) -> Unit,
+    onToggleLeido: (String) -> Unit,
+    onNavegaADetalle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -299,8 +299,8 @@ fun PantallaListadoPreview() {
     AppDummyv1Theme {
         ContenidoListado(
             uiState = LibrosUiState.Exito(
-                libros = librosEstaticos,
-                autores = librosEstaticos.map { it.autor }.distinct()
+                libros = librosIniciales,
+                autores = librosIniciales.map { it.autor }.distinct()
             ),
             onBusquedaCambiada = {},
             onAutorSeleccionado = {},
