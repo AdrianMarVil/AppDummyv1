@@ -6,6 +6,7 @@ import edu.martinez1Adrian.appdummy.data.datasource.local.LocalDataSource
 import edu.martinez1Adrian.appdummy.data.datasource.remote.RemoteDataSource
 import edu.martinez1Adrian.appdummy.data.datasource.remote.RetrofitClient
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
+import edu.martinez1Adrian.appdummy.utils.ObservadorConectividad
 import okhttp3.OkHttpClient
 
 /**
@@ -15,6 +16,7 @@ import okhttp3.OkHttpClient
 interface AppContainer {
     val librosRepository: LibrosRepository
     val okHttpClient: OkHttpClient
+    val observadorConectividad: ObservadorConectividad
 }
 
 /**
@@ -37,5 +39,11 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val librosRepository: LibrosRepository by lazy {
         LibrosRepository(localDataSource, remoteDataSource)
+    }
+
+    // applicationContext: el observador vive tanto como la app; guardar el contexto
+    // de una Activity provocaría una fuga de memoria
+    override val observadorConectividad: ObservadorConectividad by lazy {
+        ObservadorConectividad(context.applicationContext)
     }
 }
