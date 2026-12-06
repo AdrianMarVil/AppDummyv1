@@ -42,10 +42,11 @@ interface LibrosDao {
     @Upsert
     suspend fun upsert(libro: Libro)
 
-    // Actualiza sólo los campos que vienen de la red: no toca es_favorito ni leido
+    // Actualiza sólo los campos que vienen de la red y la marca de tiempo:
+    // no toca es_favorito ni leido, que son del usuario
     @Query(
         """UPDATE libros SET titulo = :titulo, autor = :autor, year = :year,
-           isbn = :isbn, cover = :cover WHERE id = :id"""
+           isbn = :isbn, cover = :cover, actualizado_en = :actualizadoEn WHERE id = :id"""
     )
     suspend fun actualizarDesdeRed(
         id: String,
@@ -53,8 +54,29 @@ interface LibrosDao {
         autor: String,
         year: Int?,
         isbn: String,
-        cover: String?
+        cover: String?,
+        actualizadoEn: Long
     )
+
+    // --- Sincronización (T6) ---
+
+    // Libros que hay que refrescar: con ISBN (sin él no se encuentran en Open Library)
+    // y comprobados antes de :anteriorA. Primero los más antiguos y como mucho :maximo.
+    @Query(
+        """SELECT * FROM libros
+           WHERE isbn <> '' AND actualizado_en < :anteriorA
+           ORDER BY actualizado_en ASC
+           LIMIT :maximo"""
+    )
+    suspend fun obtenerCaducados(anteriorA: Long, maximo: Int): List<Libro>
+
+    // Instante de la sincronización más reciente; null si la tabla está vacía
+    @Query("SELECT MAX(actualizado_en) FROM libros")
+    fun observarUltimaSincronizacion(): Flow<Long?>
+
+    // Anota la comprobación sin cambiar los datos (Open Library no conoce ese ISBN)
+    @Query("UPDATE libros SET actualizado_en = :instante WHERE id = :id")
+    suspend fun marcarComprobado(id: String, instante: Long)
 
     @Query("UPDATE libros SET es_favorito = NOT es_favorito WHERE id = :id")
     suspend fun toggleFavorito(id: String)
@@ -68,11 +90,19 @@ interface LibrosDao {
      * @Transaction hace que todo se ejecute como una sola operación.
      */
     @Transaction
-    suspend fun upsertConservandoFavorito(libros: List<Libro>) {
+    suspend fun upsertConservandoFavorito(libros: List<Libro>, instante: Long) {
         val resultados = insertarIgnorando(libros)
         libros.forEachIndexed { indice, libro ->
             if (resultados[indice] == -1L) {
-                actualizarDesdeRed(libro.id, libro.titulo, libro.autor, libro.year, libro.isbn, libro.cover)
+                actualizarDesdeRed(
+                    id = libro.id,
+                    titulo = libro.titulo,
+                    autor = libro.autor,
+                    year = libro.year,
+                    isbn = libro.isbn,
+                    cover = libro.cover,
+                    actualizadoEn = instante
+                )
             }
         }
     }

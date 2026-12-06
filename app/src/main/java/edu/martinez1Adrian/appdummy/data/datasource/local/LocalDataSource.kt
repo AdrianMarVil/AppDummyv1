@@ -17,7 +17,8 @@ open class LocalDataSource(private val dao: LibrosDao) {
 
     open fun observarPorId(id: String): Flow<Libro?> = dao.observarPorId(id)
 
-    open suspend fun upsertConservandoFavorito(libros: List<Libro>) = dao.upsertConservandoFavorito(libros)
+    open suspend fun upsertConservandoFavorito(libros: List<Libro>, instante: Long) =
+        dao.upsertConservandoFavorito(libros, instante)
 
     open suspend fun toggleFavorito(id: String) = dao.toggleFavorito(id)
 
@@ -32,4 +33,26 @@ open class LocalDataSource(private val dao: LibrosDao) {
     open suspend fun obtenerPorId(id: String): Libro? = dao.obtenerPorId(id)
 
     open suspend fun guardar(libro: Libro) = dao.upsert(libro)
+
+    // --- Sincronización (T6) ---
+
+    open suspend fun obtenerCaducados(anteriorA: Long, maximo: Int): List<Libro> =
+        dao.obtenerCaducados(anteriorA, maximo)
+
+    open fun observarUltimaSincronizacion(): Flow<Long?> = dao.observarUltimaSincronizacion()
+
+    open suspend fun marcarComprobado(id: String, instante: Long) =
+        dao.marcarComprobado(id, instante)
+
+    // Recibe el id LOCAL y los datos REMOTOS por separado: son dos cosas distintas
+    open suspend fun refrescarDesdeRed(id: String, datos: Libro, instante: Long) =
+        dao.actualizarDesdeRed(
+            id = id,
+            titulo = datos.titulo,
+            autor = datos.autor,
+            year = datos.year,
+            isbn = datos.isbn,
+            cover = datos.cover,
+            actualizadoEn = instante
+        )
 }

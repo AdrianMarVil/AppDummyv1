@@ -32,7 +32,12 @@ class FakeRemoteDataSource(
         return librosRemotos.filter { it.titulo.contains(titulo, ignoreCase = true) }.take(limite)
     }
 
+    // Cuántas búsquedas por ISBN se han hecho: sirve para comprobar la sincronización
+    var busquedasPorIsbn = 0
+        private set
+
     override suspend fun buscarPorIsbn(isbn: String): Libro? {
+        busquedasPorIsbn++
         if (debeFallar) throw IOException("Sin conexión simulada")
         return librosRemotos.find { it.isbn == isbn }
     }

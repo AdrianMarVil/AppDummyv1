@@ -29,8 +29,12 @@ class FakeLocalDataSource(
         override suspend fun insertarIgnorando(libros: List<Libro>): List<Long> = emptyList()
         override suspend fun upsert(libro: Libro) {}
         override suspend fun actualizarDesdeRed(
-            id: String, titulo: String, autor: String, year: Int?, isbn: String, cover: String?
+            id: String, titulo: String, autor: String, year: Int?, isbn: String, cover: String?,
+            actualizadoEn: Long
         ) {}
+        override suspend fun obtenerCaducados(anteriorA: Long, maximo: Int): List<Libro> = emptyList()
+        override fun observarUltimaSincronizacion(): Flow<Long?> = flowOf(null)
+        override suspend fun marcarComprobado(id: String, instante: Long) {}
         override suspend fun toggleFavorito(id: String) {}
         override suspend fun toggleLeido(id: String) {}
     }
@@ -82,6 +86,39 @@ class FakeLocalDataSource(
         val indice = librosEnMemoria.indexOfFirst { it.id == id }
         if (indice == -1) return
         librosEnMemoria[indice] = librosEnMemoria[indice].let { it.copy(leido = !it.leido) }
+        publicar()
+    }
+
+    // --- Sincronización: mismas reglas que las consultas del DAO ---
+
+    override suspend fun obtenerCaducados(anteriorA: Long, maximo: Int): List<Libro> =
+        librosEnMemoria
+            .filter { it.isbn.isNotEmpty() && it.actualizadoEn < anteriorA }
+            .sortedBy { it.actualizadoEn }
+            .take(maximo)
+
+    override fun observarUltimaSincronizacion(): Flow<Long?> =
+        _flow.asStateFlow().map { libros -> libros.maxOfOrNull { it.actualizadoEn } }
+
+    override suspend fun marcarComprobado(id: String, instante: Long) {
+        val indice = librosEnMemoria.indexOfFirst { it.id == id }
+        if (indice == -1) return
+        librosEnMemoria[indice] = librosEnMemoria[indice].copy(actualizadoEn = instante)
+        publicar()
+    }
+
+    // Como el UPDATE del DAO: cambia sólo los datos de la red y conserva favorito y leído
+    override suspend fun refrescarDesdeRed(id: String, datos: Libro, instante: Long) {
+        val indice = librosEnMemoria.indexOfFirst { it.id == id }
+        if (indice == -1) return
+        librosEnMemoria[indice] = librosEnMemoria[indice].copy(
+            titulo = datos.titulo,
+            autor = datos.autor,
+            year = datos.year,
+            isbn = datos.isbn,
+            cover = datos.cover,
+            actualizadoEn = instante
+        )
         publicar()
     }
 }

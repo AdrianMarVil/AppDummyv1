@@ -7,7 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import edu.martinez1Adrian.appdummy.data.model.Libro
 
-@Database(entities = [Libro::class], version = 1, exportSchema = true)
+// version = 2: en la v1 no existía la columna actualizado_en ni los índices
+@Database(entities = [Libro::class], version = 2, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 
