@@ -1,56 +1,55 @@
-# AppDummy v2 — G-APPDUMMY-V2
+# AppDummy v3 — G-APPDUMMY-V3
 
 Adrián Martínez Villalba · NIA 10699924
 
 ## Qué hace
 
-Biblioteca personal en Jetpack Compose. Tras una pantalla de bienvenida, muestra un catálogo de libros con búsqueda por título, filtro por autor y marcas de favorito y leído; cada libro abre su ficha de detalle. Una barra inferior alterna entre el catálogo y los favoritos, y desde la barra superior se gestiona el permiso de cámara. Al marcar un favorito aparece un Snackbar.
+Biblioteca personal offline-first. Los libros se guardan en Room y se ven aunque no haya conexión. Desde «Añadir libro» se busca en Open Library por título (con debounce de 500 ms) o por ISBN-13 validado. Al abrir la app, y al deslizar la lista hacia abajo, se refrescan los metadatos de los libros guardados sin perder las marcas de favorito y leído. Si no hay red, aparece un aviso y la lista sigue visible.
 
 ## Arquitectura
 
 ```
-UI (Pantalla* + Contenido*)  →  eventos  →  ViewModel  →  LibrosRepository
-UI  ←  StateFlow<UiState> / SharedFlow<Evento>  ←  ViewModel  ←  StateFlow<List<Libro>>
+UI (Pantalla* / Contenido*) ⇄ ViewModel (StateFlow) → LibrosRepository ─┬→ LocalDataSource → LibrosDao → Room
+                                     ↑ AppContainer (DI manual)         └→ RemoteDataSource → Retrofit → Open Library
 ```
 
-- `Libro` (data/model): modelo inmutable del libro.
-- `LibrosRepository` (data/repository): única fuente de verdad; datos estáticos en un `StateFlow`, con un retardo simulado de 1 s.
-- `AppDummyApplication`: crea una sola instancia del repositorio, que las Factory de los ViewModel obtienen con `APPLICATION_KEY`.
-- `LibrosViewModel` + `LibrosUiState` (Cargando/Exito/Error) + `LibrosEvento`: búsqueda, filtro, favorito, leído y el Snackbar.
-- `DetalleViewModel` + `DetalleUiState` (Cargando/Exito/NoEncontrado): lee el `id` de la ruta con `SavedStateHandle`.
-- `FavoritosViewModel` + `FavoritosUiState` (Cargando/Vacio/ConFavoritos): filtra los favoritos del repositorio.
-
-## Grafo de navegación
-
-| Destino | Argumentos | Cómo se llega |
-|---|---|---|
-| `Inicio` (inicial) | — | Al abrir la app |
-| `Listado` | — | Entrar (`popUpTo(Inicio) { inclusive = true }`) o pestaña |
-| `Favoritos` | — | Pestaña de la barra inferior |
-| `Detalle` | `id: Int` | Tocar un libro: `navigate(Detalle(id))`; se vuelve con `navigateUp()` |
-| `Permisos` | — | Icono de cámara de la TopAppBar del listado |
-
-Las pestañas navegan con `popUpTo(Listado) { saveState = true }`, `launchSingleTop` y `restoreState`, así que la pila nunca crece al cambiar de pestaña y el scroll se conserva. Como `Inicio` sale de la pila, Atrás desde el listado cierra la app.
+- `Libro` + `LibrosDao` + `AppDatabase`: entidad, consultas (lecturas con `Flow`, escrituras `suspend`) y base de datos única.
+- `LocalDataSource` / `RemoteDataSource`: únicas clases que conocen el DAO y la API; los DTO se convierten con `toLibro()`.
+- `LibrosRepository`: Room como única fuente de verdad, red envuelta en `Result<T>` y `sincronizarBiblioteca()`, que devuelve un `ResultadoSincronizacion`.
+- `AppContainer` / `DefaultAppContainer`: crea las piezas con `by lazy`, incluido el `OkHttpClient` que comparten Retrofit y Coil.
+- `ObservadorConectividad`: convierte los callbacks de `ConnectivityManager` en un `Flow<Boolean>` con `callbackFlow`.
+- `LibrosViewModel`: búsqueda en SQL (`debounce` 300 ms + `flatMapLatest`), sincronización y eventos del Snackbar.
+- `NuevoLibroViewModel`, `DetalleViewModel`, `FavoritosViewModel`: formulario, ficha y favoritos sobre los `Flow` de Room.
 
 ## Dependencias añadidas
 
 | Librería | Para qué |
 |---|---|
-| `lifecycle-viewmodel-compose` | `viewModel()` y `viewModelFactory` en Compose |
-| `lifecycle-runtime-compose` | `collectAsStateWithLifecycle()` y `repeatOnLifecycle` |
-| `navigation-compose` | `NavHost`, rutas tipadas y `SavedStateHandle.toRoute()` |
-| Plugin `kotlin-serialization` + `kotlinx-serialization-json` | Rutas `@Serializable` |
-| `kotlinx-coroutines-test` | `runTest` y `advanceUntilIdle()` en los tests |
+| Room (`runtime`, `ktx`, `compiler`) + plugin KSP | Base de datos local; KSP genera el código del DAO |
+| Retrofit + `converter-gson` + Gson | Peticiones a Open Library y JSON → DTO |
+| OkHttp + `logging-interceptor` | Cliente HTTP compartido, cabecera User-Agent y log de las peticiones en debug |
+
+## Permisos declarados
+
+| Permiso | Por qué es necesario |
+|---|---|
+| `INTERNET` | Consultar Open Library y descargar las carátulas |
+| `ACCESS_NETWORK_STATE` | Saber si hay red para mostrar el banner sin conexión |
+| `CAMERA` | Pantalla de gestión de permisos heredada de la v2 (`required="false"`) |
+
+## Base de datos
+
+Tabla `libros`: `id` (PK), `titulo`, `autor`, `year`, `isbn`, `cover`, `es_favorito`, `leido` y `actualizado_en`, con índices en `titulo` y en `(autor, isbn)`. Va por la **versión 2**: la v1 no tenía ni `actualizado_en` ni los índices. Se usa `fallbackToDestructiveMigration(dropAllTables = true)`, así que al cambiar de versión Room borra las tablas y las vuelve a crear. Se pierde la biblioteca guardada y se vuelve a cargar con el icono de ejemplos o añadiendo libros. Los esquemas se exportan a `app/schemas/`.
 
 ## Decisiones propias
 
-1. **Repositorio con `StateFlow` compartido.** Listado, detalle y favoritos observan el mismo flujo, así que un favorito marcado en una pantalla se ve al momento en las demás sin pasar datos entre ellas.
-2. **`popUpTo(Listado)` en la barra inferior en vez del destino inicial del grafo.** `Inicio` ya no está en la pila, así que `findStartDestination()` no haría nada y las pantallas se acumularían.
-3. **Pantallas divididas en `Pantalla*` (con ViewModel) y `Contenido*` (sin estado).** Las `@Preview` funcionan sin ViewModel ni navegación y la UI se prueba con datos fijos.
+1. **Libros de ejemplo con un icono en la barra superior.** El FAB pasó a abrir «Añadir libro», y los cinco libros de la v2 se insertan con `insertarIgnorando` sin duplicarlos.
+2. **`puedeGuardar` también exige un ISBN-13 válido (o vacío).** Así no se guarda un ISBN con el que después no se podría sincronizar.
+3. **`LibrosViewModel` recibe el `Flow<Boolean>` de conectividad, no el observador.** De esta forma los tests de JVM pasan un `MutableStateFlow` sin necesitar un `Context`. Todos los fakes heredan de las clases `open`.
 
 ## Limitaciones conocidas
 
-- No hay persistencia: favoritos y leídos se pierden al cerrar la app (con más tiempo usaría Room o DataStore).
-- En horizontal, el buscador y los filtros dejan poco espacio a la cuadrícula.
-- `DetalleViewModel` no tiene tests: `toRoute()` necesita Android y haría falta Robolectric.
-- Las portadas dependen de URLs externas; si fallan, la tarjeta se queda sin imagen.
+- Los commits de la v3 están en 2 días y no en 3: el trabajo se concentró antes de la fecha de entrega.
+- La migración es destructiva; con más tiempo escribiría una `Migration(1, 2)` con `ALTER TABLE` para no perder datos.
+- La sincronización del arranque puede empezar antes de que se conozca el estado de la red; sin conexión falla y avisa con un Snackbar.
+- Sin tests de instrumentación del DAO ni de las pantallas: sólo tests de JVM con fakes.
