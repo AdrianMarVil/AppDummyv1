@@ -7,9 +7,16 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import edu.martinez1Adrian.appdummy.AppDummyApplication
+import edu.martinez1Adrian.appdummy.data.model.Libro
 import edu.martinez1Adrian.appdummy.data.repository.LibrosRepository
 import edu.martinez1Adrian.appdummy.data.repository.ResultadoSincronizacion
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,11 +28,14 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * @param hayConexion el Flow de ObservadorConectividad. Se recibe el Flow y no el observador
  * para que los tests de JVM puedan pasar un MutableStateFlow sin Context de Android.
  */
+// debounce es @FlowPreview y flatMapLatest @ExperimentalCoroutinesApi: hay que declararlo
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class LibrosViewModel(
     private val repository: LibrosRepository,
     hayConexion: Flow<Boolean>
@@ -52,23 +62,36 @@ class LibrosViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
-     * combine junta los libros de Room con la búsqueda y el autor: se recalcula cuando cambia
-     * cualquiera de los tres. stateIn lo convierte en StateFlow; WhileSubscribed(5_000) deja de
-     * escuchar Room 5 s después de que la pantalla desaparezca, pero aguanta una rotación.
+     * La búsqueda se resuelve en SQL (observarPorTitulo), no filtrando en memoria.
+     * debounce(300 ms): no se consulta Room en cada pulsación, sólo al dejar de escribir.
+     * flatMapLatest: cada texto nuevo cancela la consulta anterior y abre otra; el resultado
+     * sigue siendo reactivo (si cambia la tabla, Room vuelve a emitir).
+     */
+    private val librosBuscados: Flow<List<Libro>> = _busqueda
+        .debounce(300.milliseconds)
+        .map { it.trim() }
+        .distinctUntilChanged()
+        .flatMapLatest { texto ->
+            if (texto.isBlank()) repository.observarLibros()
+            else repository.observarPorTitulo(texto)
+        }
+
+    /**
+     * combine junta el resultado de la consulta con el texto escrito y el autor elegido.
+     * El texto entra sin debounce para que el campo de búsqueda se actualice al instante.
+     * Los autores de los chips salen de toda la biblioteca, no sólo de lo buscado.
+     * stateIn lo convierte en StateFlow; WhileSubscribed(5_000) aguanta una rotación.
      */
     val uiState: StateFlow<LibrosUiState> = combine(
         repository.observarLibros(),
+        librosBuscados,
         _busqueda,
         _autorSeleccionado
-    ) { libros, busqueda, autor ->
-        val filtrados = libros.filter { libro ->
-            val coincideTexto = libro.titulo.contains(busqueda.trim(), ignoreCase = true)
-            val coincideAutor = autor == null || libro.autor == autor
-            coincideTexto && coincideAutor
-        }
+    ) { todos, buscados, busqueda, autor ->
         LibrosUiState.Exito(
-            libros = filtrados,
-            autores = libros.map { it.autor }.distinct().sorted(),
+            // El filtro por autor es sobre lo que ya ha devuelto la consulta SQL
+            libros = buscados.filter { autor == null || it.autor == autor },
+            autores = todos.map { it.autor }.distinct().sorted(),
             textoBusqueda = busqueda,
             autorSeleccionado = autor
         ) as LibrosUiState

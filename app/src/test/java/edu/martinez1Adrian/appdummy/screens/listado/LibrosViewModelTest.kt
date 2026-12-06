@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,6 +31,7 @@ class LibrosViewModelTest {
 
     private lateinit var viewModel: LibrosViewModel
     private lateinit var remoto: FakeRemoteDataSource
+    private lateinit var local: FakeLocalDataSource
 
     // Libros ya sincronizados: la sincronización automática del init no tiene nada que hacer
     private val librosAlDia = librosIniciales.map { it.copy(actualizadoEn = Long.MAX_VALUE) }
@@ -40,8 +42,9 @@ class LibrosViewModelTest {
         conexion: Boolean = true
     ): LibrosViewModel {
         remoto = FakeRemoteDataSource(librosRemotos = librosRemotos)
+        local = FakeLocalDataSource(iniciales)
         return LibrosViewModel(
-            LibrosRepository(FakeLocalDataSource(iniciales), remoto),
+            LibrosRepository(local, remoto),
             hayConexion = MutableStateFlow(conexion)
         )
     }
@@ -192,6 +195,25 @@ class LibrosViewModelTest {
         advanceUntilIdle()
 
         assertEquals(librosIniciales.size, estadoExito().libros.size)
+    }
+
+    @Test
+    fun `escribir rapido abre una sola consulta SQL tras 300 ms`() = runTest {
+        escucharEstado()
+        advanceUntilIdle()
+
+        "Fahrenheit".forEachIndexed { i, _ ->
+            viewModel.onBusquedaCambiada("Fahrenheit".take(i + 1))
+            advanceTimeBy(100) // menos de 300 ms entre teclas
+        }
+        // El campo de texto se actualiza al momento, pero aún no se ha consultado Room
+        assertEquals("Fahrenheit", estadoExito().textoBusqueda)
+        assertEquals(0, local.consultasPorTitulo)
+
+        advanceUntilIdle()
+
+        assertEquals(1, local.consultasPorTitulo)
+        assertEquals("Fahrenheit 451", estadoExito().libros.single().titulo)
     }
 
     // --- Sincronización (T6) ---

@@ -53,8 +53,12 @@ class FakeLocalDataSource(
     override fun observarFavoritos(): Flow<List<Libro>> =
         _flow.asStateFlow().map { libros -> libros.filter { it.esFavorito }.sortedBy { it.titulo } }
 
+    // Cuántas consultas por título se han abierto: sirve para comprobar el debounce del listado
+    var consultasPorTitulo = 0
+        private set
+
     override fun observarPorTitulo(busqueda: String): Flow<List<Libro>> =
-        observarTodos().map { libros -> libros.filter { it.titulo.contains(busqueda, ignoreCase = true) } }
+        observarTodos().also { consultasPorTitulo++ }.map { libros -> libros.filter { it.titulo.contains(busqueda, ignoreCase = true) } }
 
     override fun observarPorId(id: String): Flow<Libro?> =
         _flow.asStateFlow().map { libros -> libros.find { it.id == id } }
