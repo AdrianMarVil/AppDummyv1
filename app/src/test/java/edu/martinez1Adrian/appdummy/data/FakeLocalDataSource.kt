@@ -3,6 +3,7 @@ package edu.martinez1Adrian.appdummy.data
 import edu.martinez1Adrian.appdummy.data.datasource.local.LibrosDao
 import edu.martinez1Adrian.appdummy.data.datasource.local.LocalDataSource
 import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.model.RecuentoPorGrupo
 import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,8 @@ class FakeLocalDataSource(
         override fun observarFavoritos(): Flow<List<Libro>> = flowOf(emptyList())
         override fun observarPorTitulo(busqueda: String): Flow<List<Libro>> = flowOf(emptyList())
         override fun observarPorId(id: String): Flow<Libro?> = flowOf(null)
+        override fun recuentoPorDecada(): Flow<List<RecuentoPorGrupo>> = flowOf(emptyList())
+        override fun recuentoPorEstado(): Flow<List<RecuentoPorGrupo>> = flowOf(emptyList())
         override suspend fun obtenerPorId(id: String): Libro? = null
         override suspend fun obtenerAutores(): List<String>? = null
         override suspend fun insertarIgnorando(libros: List<Libro>): List<Long> = emptyList()

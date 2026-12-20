@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.model.RecuentoPorGrupo
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -26,6 +27,28 @@ interface LibrosDao {
 
     @Query("SELECT * FROM libros WHERE id = :id")
     fun observarPorId(id: String): Flow<Libro?>
+
+    // --- Estadísticas (reto E): cuenta SQLite, no se cargan los libros para contarlos en Kotlin.
+
+    // La división entera agrupa por década (1954 / 10 * 10 = 1950). Los libros sin año no cuentan.
+    @Query(
+        """SELECT (year / 10 * 10) || 's' AS etiqueta, COUNT(*) AS total
+           FROM libros
+           WHERE year IS NOT NULL AND year > 0
+           GROUP BY year / 10
+           ORDER BY year / 10"""
+    )
+    fun recuentoPorDecada(): Flow<List<RecuentoPorGrupo>>
+
+    // Un libro leído y favorito cuenta en las dos barras: por eso son tres COUNT y no un GROUP BY
+    @Query(
+        """SELECT 'Leídos' AS etiqueta, COUNT(*) AS total FROM libros WHERE leido = 1
+           UNION ALL
+           SELECT 'Pendientes', COUNT(*) FROM libros WHERE leido = 0
+           UNION ALL
+           SELECT 'Favoritos', COUNT(*) FROM libros WHERE es_favorito = 1"""
+    )
+    fun recuentoPorEstado(): Flow<List<RecuentoPorGrupo>>
 
     // --- Lecturas puntuales y escrituras: suspend, se ejecutan fuera del hilo principal.
 
