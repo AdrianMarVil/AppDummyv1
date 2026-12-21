@@ -2,6 +2,7 @@ package edu.martinez1Adrian.appdummy.navegacion
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination
@@ -17,7 +18,8 @@ data class ItemNavegacion<T : Any>(
 
 val itemsBottomBar = listOf(
     ItemNavegacion("Listado", Icons.AutoMirrored.Filled.List, Listado),
-    ItemNavegacion("Favoritos", Icons.Default.Favorite, Favoritos)
+    ItemNavegacion("Favoritos", Icons.Default.Favorite, Favoritos),
+    ItemNavegacion("Estadísticas", Icons.Default.BarChart, Estadisticas)
 )
 
 // Indica si el destino actual corresponde a esta pestaña

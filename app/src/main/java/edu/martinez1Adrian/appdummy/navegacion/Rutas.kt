@@ -20,3 +20,6 @@ object Permisos
 
 @Serializable
 data object NuevoLibro
+
+@Serializable
+object Estadisticas

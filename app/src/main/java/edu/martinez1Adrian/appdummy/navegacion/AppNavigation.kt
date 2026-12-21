@@ -14,6 +14,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import edu.martinez1Adrian.appdummy.screens.bienvenida.PantallaBienvenida
 import edu.martinez1Adrian.appdummy.screens.detalle.PantallaDetalle
+import edu.martinez1Adrian.appdummy.screens.estadisticas.PantallaEstadisticas
 import edu.martinez1Adrian.appdummy.screens.favoritos.PantallaFavoritos
 import edu.martinez1Adrian.appdummy.screens.listado.PantallaListado
 import edu.martinez1Adrian.appdummy.screens.nuevo.PantallaNuevoLibro
@@ -100,6 +101,10 @@ fun AppNavigation(
                     PantallaFavoritos(
                         onNavegaADetalle = { id -> navController.navigate(Detalle(id)) }
                     )
+                }
+
+                composable<Estadisticas> {
+                    PantallaEstadisticas()
                 }
 
                 composable<Permisos> {
