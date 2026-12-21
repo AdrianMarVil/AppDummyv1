@@ -1,6 +1,7 @@
 package edu.martinez1Adrian.appdummy.data.datasource.local
 
 import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.model.RecuentoPorGrupo
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -33,6 +34,12 @@ open class LocalDataSource(private val dao: LibrosDao) {
     open suspend fun obtenerPorId(id: String): Libro? = dao.obtenerPorId(id)
 
     open suspend fun guardar(libro: Libro) = dao.upsert(libro)
+
+    // --- Estadísticas (reto E) ---
+
+    open fun recuentoPorDecada(): Flow<List<RecuentoPorGrupo>> = dao.recuentoPorDecada()
+
+    open fun recuentoPorEstado(): Flow<List<RecuentoPorGrupo>> = dao.recuentoPorEstado()
 
     // --- Sincronización (T6) ---
 

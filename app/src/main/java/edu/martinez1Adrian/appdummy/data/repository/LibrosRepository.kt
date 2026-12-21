@@ -3,6 +3,7 @@ package edu.martinez1Adrian.appdummy.data.repository
 import edu.martinez1Adrian.appdummy.data.datasource.local.LocalDataSource
 import edu.martinez1Adrian.appdummy.data.datasource.remote.RemoteDataSource
 import edu.martinez1Adrian.appdummy.data.model.Libro
+import edu.martinez1Adrian.appdummy.data.model.RecuentoPorGrupo
 import edu.martinez1Adrian.appdummy.data.model.librosIniciales
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +44,11 @@ class LibrosRepository(
     fun observarFavoritos(): Flow<List<Libro>> = localDataSource.observarFavoritos()
 
     fun observarPorId(id: String): Flow<Libro?> = localDataSource.observarPorId(id)
+
+    // Estadísticas: el recuento lo hace SQLite; la UI recibe ya las barras
+    fun observarRecuentoPorDecada(): Flow<List<RecuentoPorGrupo>> = localDataSource.recuentoPorDecada()
+
+    fun observarRecuentoPorEstado(): Flow<List<RecuentoPorGrupo>> = localDataSource.recuentoPorEstado()
 
     suspend fun toggleFavorito(id: String) = localDataSource.toggleFavorito(id)
 

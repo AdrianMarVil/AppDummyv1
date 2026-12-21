@@ -96,6 +96,29 @@ class FakeLocalDataSource(
         publicar()
     }
 
+    // --- Estadísticas: mismas reglas que las consultas del DAO ---
+
+    // Sin año o año <= 0 no cuenta; agrupa por década y ordena de más antigua a más reciente
+    override fun recuentoPorDecada(): Flow<List<RecuentoPorGrupo>> =
+        _flow.asStateFlow().map { libros ->
+            libros
+                .mapNotNull { it.year }
+                .filter { it > 0 }
+                .groupBy { it / 10 }
+                .toSortedMap()
+                .map { (decada, años) -> RecuentoPorGrupo("${decada * 10}s", años.size) }
+        }
+
+    // Siempre tres barras, en el mismo orden que el UNION ALL (aunque alguna valga 0)
+    override fun recuentoPorEstado(): Flow<List<RecuentoPorGrupo>> =
+        _flow.asStateFlow().map { libros ->
+            listOf(
+                RecuentoPorGrupo("Leídos", libros.count { it.leido }),
+                RecuentoPorGrupo("Pendientes", libros.count { !it.leido }),
+                RecuentoPorGrupo("Favoritos", libros.count { it.esFavorito })
+            )
+        }
+
     // --- Sincronización: mismas reglas que las consultas del DAO ---
 
     override suspend fun obtenerCaducados(anteriorA: Long, maximo: Int): List<Libro> =
