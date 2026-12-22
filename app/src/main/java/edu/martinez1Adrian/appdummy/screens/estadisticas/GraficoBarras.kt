@@ -1,13 +1,19 @@
 package edu.martinez1Adrian.appdummy.screens.estadisticas
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
@@ -19,6 +25,7 @@ import edu.martinez1Adrian.appdummy.ui.theme.AppDummyv1Theme
  * Gráfico de barras dibujado a mano con Canvas (E3).
  * Eje Y a la izquierda con sus marcas numéricas, eje X abajo y el nombre de cada grupo bajo su barra.
  * La escala del eje Y sale de calcularEscala(), así la barra más alta nunca se sale (E6).
+ * Las barras crecen desde 0 al entrar y cada vez que cambian los datos, p. ej. al pulsar el otro chip (E4, E5).
  */
 @Composable
 fun GraficoBarras(
@@ -35,6 +42,22 @@ fun GraficoBarras(
     val estiloTexto = MaterialTheme.typography.labelMedium.copy(color = colorEje)
 
     val escala = calcularEscala(datos.maxOfOrNull { it.total } ?: 0)
+
+    // Progreso de la animación: 0 = barras a ras del eje, 1 = altura real.
+    // En la vista previa de Android Studio no se anima, así que empieza ya en 1
+    val enPreview = LocalInspectionMode.current
+    val progreso = remember { Animatable(if (enPreview) 1f else 0f) }
+
+    // Se relanza cuando cambian los datos: al entrar, al cambiar de agrupación o al marcar un favorito.
+    // Si Room vuelve a emitir la misma lista, la clave no cambia y no se repite la animación
+    LaunchedEffect(datos) {
+        if (enPreview) return@LaunchedEffect
+        progreso.snapTo(0f)
+        progreso.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+        )
+    }
 
     Canvas(
         modifier = modifier
@@ -80,7 +103,8 @@ fun GraficoBarras(
         val anchoBarra = anchoRanura * 0.6f
 
         datos.forEachIndexed { indice, grupo ->
-            val altoBarra = altoGrafico * grupo.total / escala.tope
+            // progreso.value se lee dentro del Canvas: en cada fotograma sólo se redibuja, no se recompone
+            val altoBarra = altoGrafico * grupo.total / escala.tope * progreso.value
             val centroX = origen.x + anchoRanura * indice + anchoRanura / 2
 
             drawRect(
