@@ -92,15 +92,8 @@ fun ContenidoEstadisticas(
                     CircularProgressIndicator()
                 }
                 uiState.vacio -> EstadisticasVacio()
-                // PROVISIONAL: en el commit 5 esta lista se sustituye por GraficoBarras (Canvas)
-                else -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    uiState.datos.forEach { grupo ->
-                        Text(
-                            text = "${grupo.etiqueta}: ${grupo.total}",
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                }
+                // E3: gráfico de barras dibujado con Canvas
+                else -> GraficoBarras(datos = uiState.datos)
             }
         }
     }
